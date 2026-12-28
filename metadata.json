@@ -1,0 +1,6 @@
+{
+  "name": "Ceniza y Eco",
+  "description": "Un RPG pixelado en blanco y negro con historia emotiva, decisiones que importan, combates dinámicos por turnos, múltiples finales, jefes desafiantes, logros y secretos ocultos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

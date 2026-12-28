@@ -1,0 +1,1204 @@
+import { TrackId, VoiceId } from './types';
+
+// Musical note helper (MIDI -> Hz)
+function midiToHz(midi: number): number {
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+interface TrackPattern {
+  bpm: number;
+  stepsPerBeat: number;
+  length: number;
+  leadWave: OscillatorType;
+  leadVol: number;
+  lead: (number | null)[];
+  bassWave: OscillatorType;
+  bassVol: number;
+  bass: (number | null)[];
+  arpWave?: OscillatorType;
+  arpVol?: number;
+  arp?: (number | null)[];
+  drums?: ('k' | 's' | 'h' | 't' | null)[];
+  drumVol?: number;
+}
+
+// Hand-composed emotional monochrome chiptune leitmotifs (D minor / A minor / F# minor)
+const TRACKS: Record<Exclude<TrackId, 'none'>, TrackPattern> = {
+  // Haunting music-box waltz ("Nana de Ceniza")
+  title: {
+    bpm: 92,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'triangle',
+    leadVol: 0.14,
+    lead: [
+      74, null, 77, null, 81, null, 79, 77,
+      76, null, null, null, 72, null, 74, null,
+      70, null, 74, null, 77, null, 76, 74,
+      72, null, null, null, 69, null, null, null,
+    ],
+    bassWave: 'sine',
+    bassVol: 0.13,
+    bass: [
+      50, null, null, null, 57, null, null, null,
+      48, null, null, null, 55, null, null, null,
+      46, null, null, null, 53, null, null, null,
+      45, null, null, null, 52, null, null, null,
+    ],
+    arpWave: 'triangle',
+    arpVol: 0.045,
+    arp: [
+      62, 65, 69, 65, 62, 65, 69, 65,
+      60, 64, 67, 64, 60, 64, 67, 64,
+      58, 62, 65, 62, 58, 62, 65, 62,
+      57, 61, 64, 61, 57, 60, 64, 60,
+    ],
+  },
+
+  ruins: {
+    bpm: 100,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'triangle',
+    leadVol: 0.11,
+    lead: [
+      69, null, 72, null, 76, null, null, 74,
+      72, null, 71, null, 69, null, null, null,
+      65, null, 69, null, 72, null, null, 71,
+      69, null, 67, null, 64, null, null, null,
+    ],
+    bassWave: 'triangle',
+    bassVol: 0.11,
+    bass: [
+      45, null, null, null, 52, null, null, null,
+      45, null, null, null, 52, null, null, null,
+      41, null, null, null, 48, null, null, null,
+      43, null, null, null, 40, null, null, null,
+    ],
+    arpWave: 'sine',
+    arpVol: 0.05,
+    arp: [
+      57, 60, 64, 69, 64, 60, 57, null,
+      57, 60, 64, 69, 64, 60, 57, null,
+      53, 57, 60, 65, 60, 57, 53, null,
+      55, 59, 62, 67, 52, 56, 59, 64,
+    ],
+  },
+
+  forest: {
+    bpm: 118,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'square',
+    leadVol: 0.06,
+    lead: [
+      74, null, 77, 79, 81, null, 77, null,
+      76, null, 74, 72, 74, null, null, null,
+      70, null, 74, 76, 77, null, 74, null,
+      72, null, 70, 69, 72, null, 76, null,
+    ],
+    bassWave: 'triangle',
+    bassVol: 0.11,
+    bass: [
+      50, null, 57, null, 50, null, 57, null,
+      48, null, 55, null, 48, null, 55, null,
+      46, null, 53, null, 46, null, 53, null,
+      45, null, 52, null, 45, null, 57, null,
+    ],
+    drums: [
+      null, null, 'h', null, null, null, 'h', null,
+      null, null, 'h', null, null, null, 'h', 'h',
+      null, null, 'h', null, null, null, 'h', null,
+      null, null, 'h', null, 's', null, 'h', null,
+    ],
+    drumVol: 0.05,
+  },
+
+  clock: {
+    bpm: 112,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'square',
+    leadVol: 0.055,
+    lead: [
+      69, null, 68, null, 69, null, 72, null,
+      71, null, 68, null, 64, null, null, null,
+      69, null, 72, null, 74, null, 76, null,
+      75, null, 71, null, 68, null, 64, null,
+    ],
+    bassWave: 'sawtooth',
+    bassVol: 0.055,
+    bass: [
+      45, null, null, 45, 52, null, null, null,
+      44, null, null, 44, 51, null, null, null,
+      45, null, null, 45, 53, null, null, null,
+      47, null, null, 47, 52, null, 51, null,
+    ],
+    drums: [
+      't', null, 'h', null, 't', null, 'h', null,
+      't', null, 'h', null, 't', null, 's', null,
+      't', null, 'h', null, 't', null, 'h', null,
+      't', null, 'h', null, 't', 't', 's', null,
+    ],
+    drumVol: 0.08,
+  },
+
+  sanctuary: {
+    bpm: 78,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'sine',
+    leadVol: 0.14,
+    lead: [
+      74, null, null, null, 77, null, null, null,
+      81, null, null, null, 79, null, 77, null,
+      76, null, null, null, 72, null, null, null,
+      74, null, null, null, null, null, null, null,
+    ],
+    bassWave: 'triangle',
+    bassVol: 0.12,
+    bass: [
+      50, null, null, null, null, null, null, null,
+      46, null, null, null, null, null, null, null,
+      48, null, null, null, null, null, null, null,
+      45, null, null, null, null, null, null, null,
+    ],
+    arpWave: 'sine',
+    arpVol: 0.045,
+    arp: [
+      62, null, 69, null, 65, null, 74, null,
+      58, null, 65, null, 62, null, 70, null,
+      60, null, 67, null, 64, null, 72, null,
+      57, null, 64, null, 61, null, 69, null,
+    ],
+  },
+
+  secret: {
+    bpm: 86,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'sine',
+    leadVol: 0.12,
+    lead: [
+      81, null, 79, null, 75, null, null, null,
+      74, null, 71, null, 75, null, null, null,
+      83, null, 81, null, 79, null, null, null,
+      74, null, 69, null, null, null, null, null,
+    ],
+    bassWave: 'sine',
+    bassVol: 0.1,
+    bass: [
+      45, null, null, null, 52, null, null, null,
+      43, null, null, null, 50, null, null, null,
+      41, null, null, null, 48, null, null, null,
+      40, null, null, null, 47, null, null, null,
+    ],
+  },
+
+  battle_normal: {
+    bpm: 136,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'square',
+    leadVol: 0.065,
+    lead: [
+      69, 69, 72, null, 76, null, 74, 72,
+      71, null, 69, null, 64, null, null, null,
+      69, 69, 72, null, 77, null, 76, 74,
+      76, null, 74, 71, 72, null, null, null,
+    ],
+    bassWave: 'triangle',
+    bassVol: 0.12,
+    bass: [
+      45, 45, 52, 45, 45, 45, 52, 45,
+      40, 40, 47, 40, 40, 40, 47, 40,
+      41, 41, 48, 41, 41, 41, 48, 41,
+      43, 43, 50, 43, 40, 40, 44, 47,
+    ],
+    drums: [
+      'k', null, 'h', null, 's', null, 'h', null,
+      'k', 'k', 'h', null, 's', null, 'h', null,
+      'k', null, 'h', null, 's', null, 'h', null,
+      'k', null, 'h', 's', 'k', 's', 'h', 'h',
+    ],
+    drumVol: 0.09,
+  },
+
+  boss_mora: {
+    bpm: 132,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'triangle',
+    leadVol: 0.14,
+    lead: [
+      74, null, 77, 81, 82, 81, 77, null,
+      76, null, 74, 72, 74, null, 69, null,
+      70, null, 74, 77, 79, 77, 74, null,
+      76, null, 72, 74, 73, null, 69, null,
+    ],
+    bassWave: 'sawtooth',
+    bassVol: 0.06,
+    bass: [
+      50, 50, 50, null, 57, 50, 50, null,
+      48, 48, 48, null, 55, 48, 48, null,
+      46, 46, 46, null, 53, 46, 46, null,
+      45, 45, 52, 45, 49, null, 45, null,
+    ],
+    arpWave: 'square',
+    arpVol: 0.032,
+    arp: [
+      62, 65, 69, 74, 69, 65, 62, 65,
+      60, 64, 67, 72, 67, 64, 60, 64,
+      58, 62, 65, 70, 65, 62, 58, 62,
+      57, 61, 64, 69, 64, 61, 57, 61,
+    ],
+    drums: [
+      'k', null, 'h', 'h', 's', null, 'h', null,
+      'k', 'k', 'h', null, 's', null, 'h', 's',
+      'k', null, 'h', 'h', 's', null, 'h', null,
+      'k', null, 's', 'k', 's', 's', 'k', 's',
+    ],
+    drumVol: 0.1,
+  },
+
+  boss_vesper: {
+    bpm: 146,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'square',
+    leadVol: 0.068,
+    lead: [
+      76, 75, 76, 79, 83, null, 79, 76,
+      78, null, 76, 75, 71, null, null, null,
+      72, 71, 72, 76, 79, null, 76, 72,
+      75, null, 71, 75, 78, 76, 75, null,
+    ],
+    bassWave: 'sawtooth',
+    bassVol: 0.062,
+    bass: [
+      40, 52, 40, 52, 40, 52, 40, 52,
+      47, 59, 47, 59, 47, 59, 47, 59,
+      48, 60, 48, 60, 48, 60, 48, 60,
+      47, 59, 47, 59, 45, 47, 49, 51,
+    ],
+    drums: [
+      'k', 'h', 's', 'h', 'k', 'h', 's', 'h',
+      'k', 'h', 's', 'k', 's', 'h', 's', 'h',
+      'k', 'h', 's', 'h', 'k', 'k', 's', 'h',
+      'k', 's', 'k', 's', 'k', 'k', 's', 's',
+    ],
+    drumVol: 0.1,
+  },
+
+  boss_chronos: {
+    bpm: 142,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'sawtooth',
+    leadVol: 0.065,
+    lead: [
+      69, null, 72, 69, 76, null, 75, null,
+      74, 72, 71, 69, 68, null, 71, null,
+      69, null, 76, 74, 77, null, 76, null,
+      75, 76, 78, 79, 80, null, 76, null,
+    ],
+    bassWave: 'square',
+    bassVol: 0.075,
+    bass: [
+      45, 45, null, 45, 52, 45, 44, 45,
+      41, 41, null, 41, 48, 41, 40, 40,
+      45, 45, null, 45, 53, 45, 52, 45,
+      47, 47, 51, 51, 52, 52, 40, 40,
+    ],
+    drums: [
+      'k', 't', 's', 't', 'k', 't', 's', 't',
+      'k', 'k', 's', 't', 'k', 's', 's', 't',
+      'k', 't', 's', 't', 'k', 'k', 's', 't',
+      'k', 's', 'k', 's', 'k', 's', 's', 's',
+    ],
+    drumVol: 0.11,
+  },
+
+  boss_aurelio: {
+    bpm: 152,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'square',
+    leadVol: 0.075,
+    lead: [
+      74, null, 77, 81, 86, null, 84, 81,
+      82, 81, 79, 77, 76, null, 72, 74,
+      70, null, 74, 77, 81, null, 79, 77,
+      76, 74, 73, 74, 76, 79, 81, null,
+    ],
+    bassWave: 'sawtooth',
+    bassVol: 0.07,
+    bass: [
+      50, 50, 62, 50, 50, 50, 62, 50,
+      46, 46, 58, 46, 48, 48, 60, 48,
+      46, 46, 58, 46, 43, 43, 55, 43,
+      45, 45, 57, 45, 49, 49, 57, 61,
+    ],
+    arpWave: 'triangle',
+    arpVol: 0.055,
+    arp: [
+      62, 65, 69, 74, 77, 74, 69, 65,
+      58, 62, 65, 70, 74, 70, 65, 62,
+      60, 64, 67, 72, 76, 72, 67, 64,
+      57, 61, 64, 69, 73, 69, 64, 61,
+    ],
+    drums: [
+      'k', 'h', 's', 'h', 'k', 'k', 's', 'h',
+      'k', 'h', 's', 'h', 'k', 's', 's', 'h',
+      'k', 'h', 's', 'h', 'k', 'k', 's', 'h',
+      'k', 's', 'k', 's', 'k', 's', 'k', 's',
+    ],
+    drumVol: 0.115,
+  },
+
+  boss_true: {
+    bpm: 158,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'triangle',
+    leadVol: 0.15,
+    lead: [
+      86, null, 81, 77, 74, 77, 81, 84,
+      82, null, 79, 77, 76, null, 79, 81,
+      86, 84, 81, 77, 74, 79, 81, 86,
+      88, null, 86, 84, 81, null, null, null,
+    ],
+    bassWave: 'sawtooth',
+    bassVol: 0.068,
+    bass: [
+      50, 50, 57, 62, 50, 50, 57, 62,
+      46, 46, 53, 58, 48, 48, 55, 60,
+      41, 41, 48, 53, 43, 43, 50, 55,
+      45, 45, 52, 57, 45, 52, 57, 61,
+    ],
+    arpWave: 'square',
+    arpVol: 0.036,
+    arp: [
+      74, 77, 81, 86, 81, 77, 74, 77,
+      70, 74, 77, 82, 77, 74, 70, 74,
+      72, 76, 79, 84, 79, 76, 72, 76,
+      69, 73, 76, 81, 76, 73, 69, 73,
+    ],
+    drums: [
+      'k', 'h', 's', 'k', 'k', 'h', 's', 'h',
+      'k', 'k', 's', 'h', 'k', 's', 's', 's',
+      'k', 'h', 's', 'k', 'k', 'h', 's', 'h',
+      'k', 's', 'k', 's', 'k', 's', 's', 's',
+    ],
+    drumVol: 0.11,
+  },
+
+  ending_pacifist: {
+    bpm: 84,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'triangle',
+    leadVol: 0.15,
+    lead: [
+      74, null, 76, null, 78, null, 81, null,
+      83, null, 81, null, 78, null, null, null,
+      74, null, 76, null, 78, null, 83, null,
+      81, null, null, null, 74, null, null, null,
+    ],
+    bassWave: 'sine',
+    bassVol: 0.13,
+    bass: [
+      50, null, null, null, 57, null, null, null,
+      47, null, null, null, 54, null, null, null,
+      43, null, null, null, 50, null, null, null,
+      45, null, null, null, 50, null, null, null,
+    ],
+    arpWave: 'sine',
+    arpVol: 0.05,
+    arp: [
+      62, 66, 69, 74, 69, 66, 62, 66,
+      59, 62, 66, 71, 66, 62, 59, 62,
+      55, 59, 62, 67, 62, 59, 55, 59,
+      57, 61, 64, 69, 62, 66, 69, 74,
+    ],
+  },
+
+  ending_dark: {
+    bpm: 64,
+    stepsPerBeat: 2,
+    length: 16,
+    leadWave: 'sine',
+    leadVol: 0.11,
+    lead: [62, null, null, null, 61, null, null, null, 58, null, null, null, 57, null, null, null],
+    bassWave: 'triangle',
+    bassVol: 0.14,
+    bass: [38, null, null, null, null, null, null, null, 37, null, null, null, 33, null, null, null],
+  },
+
+  // Galerías de Sal — echoing crystalline waltz in E minor
+  salt: {
+    bpm: 96,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'sine',
+    leadVol: 0.13,
+    lead: [
+      76, null, 79, null, 83, null, 81, 79,
+      78, null, 74, null, 76, null, null, null,
+      72, null, 76, null, 79, null, 78, 76,
+      74, null, 71, null, 71, null, null, null,
+    ],
+    bassWave: 'triangle',
+    bassVol: 0.11,
+    bass: [
+      40, null, null, null, 47, null, null, null,
+      42, null, null, null, 47, null, null, null,
+      48, null, null, null, 43, null, null, null,
+      47, null, null, null, 40, null, null, null,
+    ],
+    arpWave: 'triangle',
+    arpVol: 0.048,
+    arp: [
+      64, 67, 71, 76, 71, 67, 64, null,
+      62, 66, 69, 74, 69, 66, 62, null,
+      60, 64, 67, 72, 67, 64, 60, null,
+      59, 63, 66, 71, 66, 63, 59, null,
+    ],
+  },
+
+  // Senda de Espinas — tense wandering theme in G minor
+  thorns: {
+    bpm: 122,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'square',
+    leadVol: 0.056,
+    lead: [
+      67, null, 70, 72, 74, null, 70, null,
+      73, null, 70, 69, 67, null, null, null,
+      63, null, 67, 69, 70, null, 67, null,
+      66, null, 69, 72, 74, null, 67, null,
+    ],
+    bassWave: 'triangle',
+    bassVol: 0.115,
+    bass: [
+      43, null, 50, null, 43, null, 50, null,
+      41, null, 48, null, 41, null, 48, null,
+      39, null, 46, null, 39, null, 46, null,
+      42, null, 50, null, 43, null, 50, null,
+    ],
+    drums: [
+      'k', null, 'h', null, null, null, 'h', null,
+      'k', null, 'h', null, 's', null, 'h', null,
+      'k', null, 'h', null, null, null, 'h', null,
+      'k', null, 's', null, 'k', null, 'h', 'h',
+    ],
+    drumVol: 0.065,
+  },
+
+  // Cámara del Enigma — hypnotic glass-box puzzle motif
+  puzzle: {
+    bpm: 108,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'triangle',
+    leadVol: 0.12,
+    lead: [
+      79, null, 76, null, 74, null, 79, null,
+      81, null, 78, null, 74, null, null, null,
+      76, null, 72, null, 71, null, 76, null,
+      74, null, 71, null, 67, null, null, null,
+    ],
+    bassWave: 'sine',
+    bassVol: 0.11,
+    bass: [
+      48, null, null, null, 43, null, null, null,
+      45, null, null, null, 50, null, null, null,
+      40, null, null, null, 47, null, null, null,
+      43, null, null, null, 40, null, null, null,
+    ],
+    arpWave: 'sine',
+    arpVol: 0.06,
+    arp: [
+      60, 64, 67, 72, 67, 64, 60, 64,
+      62, 66, 69, 74, 69, 66, 62, 66,
+      59, 64, 67, 71, 67, 64, 59, 64,
+      55, 59, 62, 67, 62, 59, 55, 59,
+    ],
+  },
+
+  // Secret Boss 1: UMBRA (rapid C minor hollow duel!)
+  boss_umbra: {
+    bpm: 156,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'square',
+    leadVol: 0.068,
+    lead: [
+      72, 75, 79, null, 78, 75, 74, 72,
+      71, null, 74, 77, 79, null, 75, 74,
+      72, 75, 80, null, 79, 75, 74, 72,
+      77, 75, 74, 72, 71, null, 67, null,
+    ],
+    bassWave: 'sawtooth',
+    bassVol: 0.066,
+    bass: [
+      48, 48, 55, 48, 48, 48, 55, 48,
+      47, 47, 55, 47, 43, 43, 50, 43,
+      44, 44, 51, 44, 44, 44, 51, 44,
+      41, 41, 48, 41, 43, 47, 50, 55,
+    ],
+    arpWave: 'triangle',
+    arpVol: 0.045,
+    arp: [
+      60, 63, 67, 72, 67, 63, 60, 63,
+      59, 62, 67, 71, 67, 62, 59, 62,
+      60, 63, 68, 72, 68, 63, 60, 63,
+      55, 59, 62, 67, 62, 59, 55, 59,
+    ],
+    drums: [
+      'k', 'h', 's', 'k', 'k', 'h', 's', 'h',
+      'k', 'h', 's', 'k', 'k', 's', 's', 'h',
+      'k', 'h', 's', 'k', 'k', 'h', 's', 'h',
+      'k', 's', 'k', 's', 'k', 's', 'k', 's',
+    ],
+    drumVol: 0.115,
+  },
+
+  // Secret Boss 2: VÉLORA (F# minor salt-cathedral duel)
+  boss_velora: {
+    bpm: 140,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'triangle',
+    leadVol: 0.15,
+    lead: [
+      78, null, 81, 85, 86, 85, 81, null,
+      80, null, 78, 76, 78, null, 73, null,
+      74, null, 78, 81, 83, 81, 78, null,
+      80, 78, 76, 73, 78, null, null, null,
+    ],
+    bassWave: 'sawtooth',
+    bassVol: 0.06,
+    bass: [
+      42, 42, 49, 42, 42, 42, 49, 42,
+      40, 40, 47, 40, 40, 40, 47, 40,
+      38, 38, 45, 38, 38, 38, 45, 38,
+      37, 37, 44, 37, 42, 49, 42, null,
+    ],
+    arpWave: 'sine',
+    arpVol: 0.055,
+    arp: [
+      66, 69, 73, 78, 73, 69, 66, 69,
+      64, 68, 71, 76, 71, 68, 64, 68,
+      62, 66, 69, 74, 69, 66, 62, 66,
+      61, 65, 68, 73, 68, 65, 61, 65,
+    ],
+    drums: [
+      'k', null, 'h', 't', 's', null, 'h', 't',
+      'k', 'k', 'h', null, 's', null, 't', 's',
+      'k', null, 'h', 't', 's', null, 'h', 't',
+      'k', 's', 'k', 's', 's', 'k', 's', 's',
+    ],
+    drumVol: 0.1,
+  },
+
+  // Aurelio Final Combo Symphony ("Sinfonía de Ceniza")
+  boss_final_combo: {
+    bpm: 164,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'square',
+    leadVol: 0.072,
+    lead: [
+      86, 84, 81, 77, 81, 84, 86, null,
+      88, 86, 84, 81, 79, null, 81, 84,
+      89, 86, 82, 77, 82, 86, 89, null,
+      88, 86, 84, 81, 85, null, 86, null,
+    ],
+    bassWave: 'sawtooth',
+    bassVol: 0.07,
+    bass: [
+      50, 50, 62, 50, 50, 50, 62, 50,
+      48, 48, 60, 48, 48, 48, 60, 48,
+      46, 46, 58, 46, 43, 43, 55, 43,
+      45, 45, 57, 45, 49, 49, 61, 50,
+    ],
+    arpWave: 'triangle',
+    arpVol: 0.055,
+    arp: [
+      62, 69, 74, 77, 74, 69, 62, 69,
+      60, 67, 72, 76, 72, 67, 60, 67,
+      58, 65, 70, 74, 70, 65, 58, 65,
+      57, 64, 69, 73, 69, 64, 57, 64,
+    ],
+    drums: [
+      'k', 'h', 's', 'k', 'k', 'h', 's', 'k',
+      'k', 'k', 's', 'h', 'k', 's', 's', 'h',
+      'k', 'h', 's', 'k', 'k', 'h', 's', 'k',
+      'k', 's', 'k', 's', 'k', 's', 's', 's',
+    ],
+    drumVol: 0.125,
+  },
+
+  // DLC: Ciudadela Dorada (noble waltz, ancient bright stone)
+  dlc_citadel: {
+    bpm: 122,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'triangle',
+    leadVol: 0.068,
+    lead: [
+      74, null, 78, 81, 86, null, 81, null,
+      79, null, 78, 76, 74, null, null, null,
+      76, null, 79, 83, 88, null, 83, null,
+      81, null, 79, 78, 76, null, null, null,
+    ],
+    bassWave: 'sine',
+    bassVol: 0.065,
+    bass: [
+      50, null, 57, null, 54, null, 57, null,
+      47, null, 55, null, 50, null, 57, null,
+      48, null, 55, null, 52, null, 55, null,
+      45, null, 52, null, 57, null, null, null,
+    ],
+    arpWave: 'square',
+    arpVol: 0.025,
+    arp: [
+      62, 66, 69, 74, 69, 66, 62, 66,
+      59, 62, 67, 71, 67, 62, 59, 62,
+      60, 64, 67, 72, 67, 64, 60, 64,
+      57, 61, 64, 69, 64, 61, 57, null,
+    ],
+    drums: [
+      'k', null, 'h', null, 's', null, 'h', null,
+      'k', null, 'h', null, 's', null, 'h', null,
+      'k', null, 'h', null, 's', null, 'h', null,
+      'k', null, 'h', 'h', 's', null, 'h', null,
+    ],
+    drumVol: 0.06,
+  },
+
+  // DLC: Invernadero de Seda (airy silk arpeggios, hauntingly gentle)
+  dlc_grove: {
+    bpm: 108,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'sine',
+    leadVol: 0.072,
+    lead: [
+      81, null, 84, null, 83, null, 79, null,
+      76, null, null, 79, 81, null, null, null,
+      84, null, 88, null, 86, null, 83, null,
+      81, null, 79, 76, 74, null, null, null,
+    ],
+    bassWave: 'triangle',
+    bassVol: 0.055,
+    bass: [
+      57, null, null, null, 55, null, null, null,
+      52, null, null, null, 57, null, null, null,
+      53, null, null, null, 55, null, null, null,
+      52, null, null, null, 50, null, null, null,
+    ],
+    arpWave: 'triangle',
+    arpVol: 0.042,
+    arp: [
+      69, 72, 76, 81, 76, 72, 69, 72,
+      67, 71, 74, 79, 74, 71, 67, 71,
+      65, 69, 72, 77, 72, 69, 65, 69,
+      64, 67, 71, 76, 71, 67, 64, 67,
+    ],
+  },
+
+  // DLC: Acueducto de Mármol (crystalline echoing drops & deep marble resonance)
+  dlc_aqueduct: {
+    bpm: 98,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'triangle',
+    leadVol: 0.062,
+    lead: [
+      76, null, null, 79, 83, null, 79, null,
+      74, null, null, 78, 81, null, null, null,
+      72, null, null, 76, 79, null, 76, null,
+      71, null, 74, null, 76, null, null, null,
+    ],
+    bassWave: 'sine',
+    bassVol: 0.072,
+    bass: [
+      52, null, 52, null, 59, null, null, null,
+      50, null, 50, null, 57, null, null, null,
+      48, null, 48, null, 55, null, null, null,
+      47, null, 52, null, 52, null, null, null,
+    ],
+    arpWave: 'sine',
+    arpVol: 0.048,
+    arp: [
+      88, null, null, 83, null, null, 79, null,
+      86, null, null, 81, null, null, 78, null,
+      84, null, null, 79, null, null, 76, null,
+      83, null, 78, null, 76, null, null, null,
+    ],
+  },
+
+  // DLC Secret Bosses (fast agile needle duel!)
+  dlc_boss_secret: {
+    bpm: 158,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'sawtooth',
+    leadVol: 0.056,
+    lead: [
+      83, 86, 88, 86, 83, 79, 81, 83,
+      84, 83, 81, 79, 78, null, 81, null,
+      83, 86, 90, 88, 86, 83, 81, 79,
+      84, 86, 88, 86, 83, null, 83, null,
+    ],
+    bassWave: 'square',
+    bassVol: 0.06,
+    bass: [
+      47, 47, 59, 47, 47, 47, 59, 47,
+      48, 48, 60, 48, 45, 45, 57, 45,
+      47, 47, 59, 47, 43, 43, 55, 43,
+      48, 48, 50, 50, 47, 47, 59, 47,
+    ],
+    arpWave: 'triangle',
+    arpVol: 0.048,
+    arp: [
+      71, 74, 79, 83, 79, 74, 71, 74,
+      72, 76, 81, 84, 81, 76, 72, 76,
+      71, 74, 78, 83, 78, 74, 71, 74,
+      72, 74, 78, 81, 71, 74, 78, 83,
+    ],
+    drums: [
+      'k', 'h', 's', 'h', 'k', 'k', 's', 'h',
+      'k', 'h', 's', 'h', 'k', 's', 'h', 's',
+      'k', 'h', 's', 'h', 'k', 'k', 's', 'h',
+      'k', 's', 'k', 's', 'k', 's', 's', 's',
+    ],
+    drumVol: 0.115,
+  },
+
+  // DLC Final Boss: El Heraldo del Silencio
+  dlc_boss_final: {
+    bpm: 168,
+    stepsPerBeat: 2,
+    length: 32,
+    leadWave: 'square',
+    leadVol: 0.074,
+    lead: [
+      88, 87, 83, 79, 83, 87, 88, null,
+      90, 88, 86, 83, 81, null, 83, 86,
+      91, 88, 84, 79, 84, 88, 91, null,
+      90, 88, 87, 83, 86, null, 88, null,
+    ],
+    bassWave: 'sawtooth',
+    bassVol: 0.072,
+    bass: [
+      52, 52, 64, 52, 52, 52, 64, 52,
+      50, 50, 62, 50, 50, 50, 62, 50,
+      48, 48, 60, 48, 45, 45, 57, 45,
+      47, 47, 59, 47, 51, 51, 63, 52,
+    ],
+    arpWave: 'triangle',
+    arpVol: 0.055,
+    arp: [
+      64, 71, 76, 79, 76, 71, 64, 71,
+      62, 69, 74, 78, 74, 69, 62, 69,
+      60, 67, 72, 76, 72, 67, 60, 67,
+      59, 66, 71, 75, 71, 66, 59, 66,
+    ],
+    drums: [
+      'k', 'h', 's', 'k', 'k', 'h', 's', 'k',
+      'k', 'k', 's', 'h', 'k', 's', 's', 'h',
+      'k', 'h', 's', 'k', 'k', 'h', 's', 'k',
+      'k', 's', 'k', 's', 'k', 's', 's', 's',
+    ],
+    drumVol: 0.13,
+  },
+};
+
+const VOICE_PROFILES: Record<VoiceId, { freq: number; wave: OscillatorType; spread: number; vol: number }> = {
+  narrator: { freq: 240, wave: 'square', spread: 24, vol: 0.045 },
+  lira: { freq: 520, wave: 'triangle', spread: 70, vol: 0.06 },
+  scribe: { freq: 190, wave: 'triangle', spread: 22, vol: 0.065 },
+  tilo: { freq: 290, wave: 'square', spread: 60, vol: 0.05 },
+  nube: { freq: 680, wave: 'sine', spread: 90, vol: 0.06 },
+  bruma: { freq: 560, wave: 'triangle', spread: 65, vol: 0.055 },
+  soren: { freq: 175, wave: 'sawtooth', spread: 30, vol: 0.05 },
+  olivia: { freq: 490, wave: 'sine', spread: 50, vol: 0.058 },
+  sereno: { freq: 230, wave: 'triangle', spread: 26, vol: 0.055 },
+  campana: { freq: 860, wave: 'sine', spread: 40, vol: 0.055 },
+  kairo: { freq: 220, wave: 'sawtooth', spread: 30, vol: 0.04 },
+  echo: { freq: 370, wave: 'triangle', spread: 110, vol: 0.05 },
+  mora: { freq: 440, wave: 'sine', spread: 80, vol: 0.065 },
+  vesper: { freq: 600, wave: 'square', spread: 100, vol: 0.045 },
+  chronos: { freq: 145, wave: 'sawtooth', spread: 25, vol: 0.055 },
+  umbra: { freq: 155, wave: 'square', spread: 45, vol: 0.052 },
+  velora: { freq: 510, wave: 'sine', spread: 85, vol: 0.068 },
+  aurelio: { freq: 170, wave: 'triangle', spread: 35, vol: 0.075 },
+  alba: { freq: 540, wave: 'sine', spread: 60, vol: 0.068 },
+  corvo: { freq: 260, wave: 'square', spread: 55, vol: 0.048 },
+  nacar: { freq: 185, wave: 'triangle', spread: 28, vol: 0.062 },
+  iris: { freq: 620, wave: 'sine', spread: 95, vol: 0.055 },
+  belen: { freq: 420, wave: 'triangle', spread: 48, vol: 0.058 },
+  cefiro: { freq: 310, wave: 'sawtooth', spread: 70, vol: 0.048 },
+  niobe: { freq: 720, wave: 'sine', spread: 60, vol: 0.065 },
+  primordial: { freq: 128, wave: 'sawtooth', spread: 40, vol: 0.06 },
+  heraldo: { freq: 138, wave: 'square', spread: 50, vol: 0.064 },
+};
+
+class SoundEngine {
+  private ctx: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
+  private musicGain: GainNode | null = null;
+  private sfxGain: GainNode | null = null;
+  private noiseBuffer: AudioBuffer | null = null;
+  private currentTrack: TrackId = 'none';
+  private stepIndex = 0;
+  private timer: number | null = null;
+  private muted = false;
+  private voiceCooldown = 0;
+
+  public unlock(): void {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      this.ctx = new AudioCtx();
+      const compressor = this.ctx.createDynamicsCompressor();
+      compressor.threshold.value = -10;
+      compressor.knee.value = 12;
+      compressor.ratio.value = 4;
+      compressor.attack.value = 0.005;
+      compressor.release.value = 0.14;
+      compressor.connect(this.ctx.destination);
+
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = this.muted ? 0 : 0.96;
+      this.masterGain.connect(compressor);
+
+      this.musicGain = this.ctx.createGain();
+      this.musicGain.gain.value = 1.15;
+      this.musicGain.connect(this.masterGain);
+
+      this.sfxGain = this.ctx.createGain();
+      this.sfxGain.gain.value = 0.9;
+      this.sfxGain.connect(this.masterGain);
+
+      // Build reusable noise buffer for drums/slashes
+      const length = Math.floor(this.ctx.sampleRate * 0.5);
+      this.noiseBuffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+      const data = this.noiseBuffer.getChannelData(0);
+      for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    if (this.ctx.state === 'suspended') {
+      void this.ctx.resume();
+    }
+  }
+
+  public setMuted(muted: boolean): void {
+    this.muted = muted;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(muted ? 0 : 0.96, this.ctx.currentTime, 0.03);
+    }
+  }
+
+  public isMuted(): boolean {
+    return this.muted;
+  }
+
+  public playTrack(track: TrackId): void {
+    if (track === this.currentTrack) return;
+    this.currentTrack = track;
+    this.stepIndex = 0;
+    if (this.timer !== null) {
+      window.clearInterval(this.timer);
+      this.timer = null;
+    }
+    if (track === 'none') return;
+
+    const pattern = TRACKS[track];
+    const stepMs = (60 / pattern.bpm / pattern.stepsPerBeat) * 1000;
+
+    const tick = () => {
+      if (!this.ctx || this.ctx.state !== 'running' || !this.musicGain || this.muted) return;
+      const idx = this.stepIndex % pattern.length;
+      const durSec = stepMs / 1000;
+      const now = this.ctx.currentTime;
+
+      const lead = pattern.lead[idx];
+      if (lead !== null && lead !== undefined) {
+        this.playTone(midiToHz(lead), pattern.leadWave, pattern.leadVol, durSec * 1.45, now, this.musicGain);
+      }
+      const bass = pattern.bass[idx];
+      if (bass !== null && bass !== undefined) {
+        this.playTone(midiToHz(bass), pattern.bassWave, pattern.bassVol, durSec * 1.85, now, this.musicGain);
+      }
+      if (pattern.arp && pattern.arpWave && pattern.arpVol) {
+        const arp = pattern.arp[idx];
+        if (arp !== null && arp !== undefined) {
+          this.playTone(midiToHz(arp), pattern.arpWave, pattern.arpVol, durSec * 0.85, now, this.musicGain);
+        }
+      }
+      if (pattern.drums && pattern.drumVol) {
+        const d = pattern.drums[idx];
+        if (d === 'k') this.playKick(pattern.drumVol, now);
+        else if (d === 's') this.playSnare(pattern.drumVol * 0.75, now);
+        else if (d === 'h') this.playHat(pattern.drumVol * 0.45, now);
+        else if (d === 't') this.playClockTick(pattern.drumVol * 0.7, now);
+      }
+      this.stepIndex++;
+    };
+
+    tick();
+    this.timer = window.setInterval(tick, stepMs);
+  }
+
+  public stop(): void {
+    this.playTrack('none');
+  }
+
+  private playTone(
+    freq: number,
+    wave: OscillatorType,
+    vol: number,
+    dur: number,
+    startTime: number,
+    dest: AudioNode,
+    endFreq?: number
+  ): void {
+    if (!this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(freq, startTime);
+    if (endFreq !== undefined) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), startTime + dur);
+    }
+
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.linearRampToValueAtTime(vol, startTime + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + Math.max(0.04, dur));
+
+    osc.connect(gain);
+    gain.connect(dest);
+    osc.start(startTime);
+    osc.stop(startTime + Math.max(0.05, dur + 0.02));
+  }
+
+  private playKick(vol: number, now: number): void {
+    if (!this.musicGain) return;
+    this.playTone(135, 'sine', vol * 1.4, 0.14, now, this.musicGain, 38);
+  }
+
+  private playSnare(vol: number, now: number): void {
+    if (!this.ctx || !this.noiseBuffer || !this.musicGain) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = 1100;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.musicGain);
+    src.start(now);
+    src.stop(now + 0.1);
+  }
+
+  private playHat(vol: number, now: number): void {
+    if (!this.ctx || !this.noiseBuffer || !this.musicGain) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = 5200;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.musicGain);
+    src.start(now);
+    src.stop(now + 0.04);
+  }
+
+  private playClockTick(vol: number, now: number): void {
+    if (!this.musicGain) return;
+    this.playTone(1240, 'square', vol * 0.45, 0.028, now, this.musicGain, 480);
+  }
+
+  // --- SFX ---
+  public playVoice(voice: VoiceId = 'narrator'): void {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.sfxGain || this.muted) return;
+    const now = performance.now();
+    if (now - this.voiceCooldown < 38) return;
+    this.voiceCooldown = now;
+    const p = VOICE_PROFILES[voice];
+    const freq = p.freq + (Math.random() * 2 - 1) * p.spread;
+    this.playTone(freq, p.wave, p.vol, 0.055, this.ctx.currentTime, this.sfxGain);
+  }
+
+  public sfxMove(): void {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.sfxGain || this.muted) return;
+    this.playTone(540, 'square', 0.04, 0.035, this.ctx.currentTime, this.sfxGain);
+  }
+
+  public sfxSelect(): void {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.sfxGain || this.muted) return;
+    const t = this.ctx.currentTime;
+    this.playTone(720, 'square', 0.055, 0.045, t, this.sfxGain);
+    this.playTone(960, 'square', 0.045, 0.06, t + 0.03, this.sfxGain);
+  }
+
+  public sfxBack(): void {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.sfxGain || this.muted) return;
+    this.playTone(360, 'square', 0.045, 0.06, this.ctx.currentTime, this.sfxGain, 220);
+  }
+
+  public sfxSlash(crit = false): void {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.sfxGain || !this.noiseBuffer || this.muted) return;
+    const t = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(crit ? 2800 : 1800, t);
+    filter.frequency.exponentialRampToValueAtTime(300, t + 0.16);
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(crit ? 0.24 : 0.14, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.sfxGain);
+    src.start(t);
+    src.stop(t + 0.2);
+
+    if (crit) {
+      this.playTone(880, 'triangle', 0.14, 0.22, t, this.sfxGain, 220);
+      this.playTone(1320, 'square', 0.08, 0.16, t + 0.02, this.sfxGain, 660);
+    }
+  }
+
+  public sfxHitEnemy(): void {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.sfxGain || this.muted) return;
+    this.playTone(210, 'sawtooth', 0.14, 0.16, this.ctx.currentTime, this.sfxGain, 55);
+  }
+
+  public sfxHurtPlayer(): void {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.sfxGain || this.muted) return;
+    const t = this.ctx.currentTime;
+    this.playTone(180, 'sawtooth', 0.18, 0.14, t, this.sfxGain, 62);
+    this.playTone(120, 'square', 0.12, 0.16, t + 0.03, this.sfxGain, 42);
+  }
+
+  public sfxGraze(): void {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.sfxGain || this.muted) return;
+    this.playTone(1480, 'sine', 0.055, 0.045, this.ctx.currentTime, this.sfxGain, 1980);
+  }
+
+  public sfxJump(): void {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.sfxGain || this.muted) return;
+    this.playTone(320, 'triangle', 0.07, 0.09, this.ctx.currentTime, this.sfxGain, 620);
+  }
+
+  public sfxHeal(): void {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.sfxGain || this.muted) return;
+    const t = this.ctx.currentTime;
+    [523, 659, 784, 1046].forEach((f, i) => {
+      this.playTone(f, 'triangle', 0.08, 0.18, t + i * 0.055, this.sfxGain!);
+    });
+  }
+
+  public sfxSpare(): void {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.sfxGain || this.muted) return;
+    const t = this.ctx.currentTime;
+    [587, 740, 880, 1175].forEach((f, i) => {
+      this.playTone(f, 'sine', 0.1, 0.45, t + i * 0.07, this.sfxGain!);
+    });
+  }
+
+  public sfxSave(): void {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.sfxGain || this.muted) return;
+    const t = this.ctx.currentTime;
+    [440, 554, 659, 880].forEach((f, i) => {
+      this.playTone(f, 'triangle', 0.09, 0.35, t + i * 0.06, this.sfxGain!);
+    });
+  }
+
+  public sfxSecret(): void {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.sfxGain || this.muted) return;
+    const t = this.ctx.currentTime;
+    [523, 622, 740, 932, 1046].forEach((f, i) => {
+      this.playTone(f, 'sine', 0.1, 0.38, t + i * 0.085, this.sfxGain!);
+    });
+  }
+
+  public sfxBattleStart(): void {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.sfxGain || this.muted) return;
+    const t = this.ctx.currentTime;
+    [330, 0, 330, 0, 440].forEach((f, i) => {
+      if (f > 0) this.playTone(f, 'square', 0.09, 0.08, t + i * 0.07, this.sfxGain!);
+    });
+  }
+
+  public sfxFootstep(): void {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.sfxGain || this.muted) return;
+    this.playTone(110 + Math.random() * 25, 'triangle', 0.032, 0.035, this.ctx.currentTime, this.sfxGain, 65);
+  }
+
+  public sfxPhaseShift(): void {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.sfxGain || this.muted) return;
+    const t = this.ctx.currentTime;
+    this.playTone(220, 'sawtooth', 0.12, 0.5, t, this.sfxGain, 880);
+    this.playTone(440, 'triangle', 0.11, 0.65, t + 0.15, this.sfxGain, 110);
+  }
+
+  public sfxParry(): void {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.sfxGain || this.muted) return;
+    const t = this.ctx.currentTime;
+    // Crisp metallic nail-ring clang
+    this.playTone(1380, 'triangle', 0.2, 0.22, t, this.sfxGain, 980);
+    this.playTone(2070, 'square', 0.09, 0.14, t, this.sfxGain, 1480);
+    this.playTone(410, 'sine', 0.14, 0.16, t + 0.01, this.sfxGain, 180);
+  }
+
+  public sfxDash(): void {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.sfxGain || !this.noiseBuffer || this.muted) return;
+    const t = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1400, t);
+    filter.frequency.exponentialRampToValueAtTime(320, t + 0.14);
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.14, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.sfxGain);
+    src.start(t);
+    src.stop(t + 0.16);
+  }
+
+  public sfxFocus(): void {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.sfxGain || this.muted) return;
+    const t = this.ctx.currentTime;
+    this.playTone(293, 'sine', 0.11, 0.42, t, this.sfxGain, 587);
+    this.playTone(440, 'triangle', 0.09, 0.45, t + 0.08, this.sfxGain, 880);
+  }
+
+  public sfxBench(): void {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.sfxGain || this.muted) return;
+    const t = this.ctx.currentTime;
+    // Soft resting harp chord
+    [293.66, 349.23, 440, 587.33].forEach((f, i) => {
+      this.playTone(f, 'sine', 0.09, 0.9, t + i * 0.09, this.sfxGain!);
+    });
+  }
+}
+
+export const sound = new SoundEngine();
