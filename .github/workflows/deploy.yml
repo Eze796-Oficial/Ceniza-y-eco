@@ -25,7 +25,7 @@ jobs:
       - run: npm install --legacy-peer-deps
       - env:
           VITE_BASE_PATH: /Ceniza-y-eco/
-        run: npm run build
+        run: npm run build -- --base=/Ceniza-y-eco/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
