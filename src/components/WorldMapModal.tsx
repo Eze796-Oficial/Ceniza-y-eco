@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { DLC_ROOMS } from '../game/dlcWorld';
+import { DLC2_ROOMS } from '../game/dlc2World';
 import { ROOMS, ZONE_LABELS } from '../game/world';
 import { CampaignId, PersistentFlags, RoomDef, ZoneId } from '../game/types';
 
@@ -17,6 +18,9 @@ const ALL_ZONE_LABELS: Record<ZoneId, string> = {
   grove: 'INVERNADERO',
   aqueduct: 'ACUEDUCTO',
   spire: 'TORRE',
+  catacombs: 'CATACUMBAS',
+  observatory: 'OBSERVATORIO',
+  library: 'BIBLIOTECA',
 };
 
 const ZONE_FILL: Record<ZoneId, string> = {
@@ -29,6 +33,9 @@ const ZONE_FILL: Record<ZoneId, string> = {
   grove: '#232323',
   aqueduct: '#1f1f1f',
   spire: '#282828',
+  catacombs: '#191919',
+  observatory: '#24242b',
+  library: '#211f1d',
 };
 
 const CELL_W = 86;
@@ -37,7 +44,8 @@ const PAD_X = 110;
 const PAD_Y = 48;
 
 export function WorldMapModal({ campaign = 'base', currentRoomId, visitedRooms, flags, onClose }: WorldMapModalProps) {
-  const activeRooms = campaign === 'dlc' ? DLC_ROOMS : ROOMS;
+  const activeRooms =
+    campaign === 'dlc2' ? DLC2_ROOMS : campaign === 'dlc' ? DLC_ROOMS : ROOMS;
   const [selectedId, setSelectedId] = useState<string>(currentRoomId);
   const visitedSet = useMemo(() => new Set(visitedRooms), [visitedRooms]);
   const allRooms = useMemo(() => Object.values(activeRooms), [activeRooms]);
@@ -120,6 +128,9 @@ export function WorldMapModal({ campaign = 'base', currentRoomId, visitedRooms, 
       grove: { minY: Infinity, maxY: -Infinity, seen: false },
       aqueduct: { minY: Infinity, maxY: -Infinity, seen: false },
       spire: { minY: Infinity, maxY: -Infinity, seen: false },
+      catacombs: { minY: Infinity, maxY: -Infinity, seen: false },
+      observatory: { minY: Infinity, maxY: -Infinity, seen: false },
+      library: { minY: Infinity, maxY: -Infinity, seen: false },
     };
     for (const r of allRooms) {
       if (visitedSet.has(r.id) || adjacentSet.has(r.id)) {
@@ -149,7 +160,11 @@ export function WorldMapModal({ campaign = 'base', currentRoomId, visitedRooms, 
         <div className="flex items-center justify-between gap-4 border-b-2 border-white/30 pb-2.5">
           <div>
             <div className="font-pixel-title text-sm sm:text-base">
-              {campaign === 'dlc' ? 'MAPA · REINO ANTIGUO' : 'MAPA DEL REINO'}
+              {campaign === 'dlc2'
+                ? 'MAPA · ARCHIVO DE LAS SOMBRAS'
+                : campaign === 'dlc'
+                  ? 'MAPA · REINO ANTIGUO'
+                  : 'MAPA DEL REINO'}
             </div>
             <div className="font-pixel-body text-lg text-white/70 tabular-nums mt-0.5">
               {visitedRooms.length} de {allRooms.length} salas exploradas

@@ -2,9 +2,11 @@ import { CampaignId, EndingId, MetaProgress, SaveData } from './types';
 
 const SAVE_KEY = 'ceniza_y_eco_save_v1';
 const DLC_SAVE_KEY = 'ceniza_y_eco_dlc_save_v1';
+const DLC2_SAVE_KEY = 'ceniza_y_eco_dlc2_save_v1';
 const META_KEY = 'ceniza_y_eco_meta_v1';
 
 function saveKeyFor(campaign: CampaignId): string {
+  if (campaign === 'dlc2') return DLC2_SAVE_KEY;
   return campaign === 'dlc' ? DLC_SAVE_KEY : SAVE_KEY;
 }
 

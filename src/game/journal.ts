@@ -1,4 +1,5 @@
 import { DLC_JOURNAL_ENTRIES } from './dlcContent';
+import { DLC2_JOURNAL_ENTRIES } from './dlc2Content';
 
 export interface JournalEntry {
   id: string;
@@ -276,6 +277,7 @@ export const JOURNAL_ENTRIES: JournalEntry[] = [
     note: 'Jefe Secreto · Recompensa: Coraza de Ébano (+18 HP, +3 DEF).',
   },
   ...DLC_JOURNAL_ENTRIES,
+  ...DLC2_JOURNAL_ENTRIES,
 ];
 
 export const JOURNAL_MAP: Record<string, JournalEntry> = Object.fromEntries(

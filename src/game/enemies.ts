@@ -1,4 +1,5 @@
 import { DLC_ENEMIES } from './dlcContent';
+import { DLC2_ENEMIES } from './dlc2Content';
 import { EnemyDef } from './types';
 
 export const ENEMIES: Record<string, EnemyDef> = {
@@ -13,7 +14,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
     atk: 1, // damages in Máscaras / HP chunks handled smoothly by engine
     def: 1,
     xpReward: 14,
-    track: 'battle_normal',
+    track: 'enemy_moth',
     voice: 'lira',
     introLine: 'Una Polilla Errante desciende sobre la arena buscando tu luz.',
     flavorLines: [
@@ -45,7 +46,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
         bossReply: 'Esa tonada sonaba antes de la ceniza.',
       },
     ],
-    attacks: ['moth_swoop', 'lantern_sweep'],
+    attacks: ['sig_moth', 'moth_swoop', 'lantern_sweep'],
     lowHpLines: ['Sus alas apenas la sostienen en el aire.'],
     spareableLine: 'La Polilla Errante ya no quiere combatir. Puedes Liberarla.',
     killLine: 'Se desvanece en polvo pálido frente a tu hoja.',
@@ -62,7 +63,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
     atk: 1,
     def: 2,
     xpReward: 22,
-    track: 'battle_normal',
+    track: 'enemy_ink_wraith',
     voice: 'vesper',
     introLine: 'Un Espectro de Tinta se alza desde las hojas caídas.',
     flavorLines: [
@@ -94,7 +95,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
         bossReply: 'Un caballero silencioso... qué curioso.',
       },
     ],
-    attacks: ['silk_lunge', 'needle_rain'],
+    attacks: ['sig_ink_wraith', 'silk_lunge', 'needle_rain'],
     lowHpLines: ['La tinta corre sin orden sobre la piedra.'],
     spareableLine: 'El Espectro de Tinta aguarda descansar en paz. Puedes Liberarlo.',
     killLine: 'Queda solo una mancha quieta sobre la arena.',
@@ -111,7 +112,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
     atk: 2,
     def: 3,
     xpReward: 30,
-    track: 'battle_normal',
+    track: 'enemy_pendulum',
     voice: 'chronos',
     introLine: 'Un Péndulo Roto cae con estrépito metálico frente a ti.',
     flavorLines: [
@@ -143,7 +144,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
         bossReply: 'AÚN QUEDA TIEMPO.',
       },
     ],
-    attacks: ['clock_shock', 'gear_toss'],
+    attacks: ['sig_pendulum', 'clock_shock', 'gear_toss'],
     lowHpLines: ['El bronce chirría con cada vaivén.'],
     spareableLine: 'El Péndulo Roto ha recuperado su calma. Puedes Liberarlo.',
     killLine: 'Se desploma con un eco sordo en el suelo.',
@@ -160,7 +161,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
     atk: 2,
     def: 3,
     xpReward: 26,
-    track: 'battle_normal',
+    track: 'enemy_salt_beetle',
     voice: 'kairo',
     introLine: 'Un Escarabajo de Sal choca sus pinzas cristalinas frente a ti.',
     flavorLines: [
@@ -185,7 +186,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
         bossReply: 'Un caballero educado... qué raro.',
       },
     ],
-    attacks: ['gear_toss', 'thorn_wave', 'clock_shock'],
+    attacks: ['sig_salt_beetle', 'gear_toss', 'thorn_wave', 'clock_shock'],
     lowHpLines: ['Su caparazón se agrieta como vidrio fino.'],
     spareableLine: 'El Escarabajo de Sal baja la guardia. Puedes Liberarlo.',
     killLine: 'Se quiebra en polvo brillante sobre las losas.',
@@ -202,7 +203,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
     atk: 2,
     def: 2,
     xpReward: 32,
-    track: 'battle_normal',
+    track: 'enemy_thorn_stalker',
     voice: 'bruma',
     introLine: 'Un Acechador de Espinas emerge entre los zarzales de papel.',
     flavorLines: [
@@ -227,7 +228,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
         bossReply: 'Huele a lluvia fresca...',
       },
     ],
-    attacks: ['thorn_wave', 'silk_lunge', 'needle_rain'],
+    attacks: ['sig_thorn_stalker', 'thorn_wave', 'silk_lunge', 'needle_rain'],
     lowHpLines: ['Sus espinas se doblan hacia el suelo.'],
     spareableLine: 'El Acechador de Espinas repliega sus púas. Puedes Liberarlo.',
     killLine: 'Sus ramas se convierten en hojas secas inertes.',
@@ -244,7 +245,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
     atk: 2,
     def: 3,
     xpReward: 36,
-    track: 'battle_normal',
+    track: 'enemy_bell_wisp',
     voice: 'campana',
     introLine: 'Un Ánima de Campana flota vibrando con un eco plateado.',
     flavorLines: [
@@ -269,7 +270,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
         bossReply: 'Qué paz tan honda...',
       },
     ],
-    attacks: ['bell_pulse', 'orb_spiral', 'moth_swoop'],
+    attacks: ['sig_bell_wisp', 'bell_pulse', 'orb_spiral', 'moth_swoop'],
     lowHpLines: ['Su tañido suena cada vez más frágil.'],
     spareableLine: 'El Ánima de Campana titila serena. Puedes Liberarla.',
     killLine: 'Se apaga con un último suspiro metálico.',
@@ -319,7 +320,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
         bossReply: 'Qué difícil sería apagar a un viajero tan sereno.',
       },
     ],
-    attacks: ['moth_swoop', 'lantern_sweep', 'silk_lunge'],
+    attacks: ['sig_mora', 'moth_swoop', 'lantern_sweep', 'silk_lunge'],
     lowHpLines: ['Mora retrocede apretando su manto. "Aún... no cruces..."'],
     spareableLine: 'Mora baja el farol en silencio. Su halo brilla: puedes Liberarla.',
     killLine: '"Quizá así calle el eco..." Su lámpara se apaga en la arena.',
@@ -372,7 +373,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
         bossReply: '...Creí que el bosque ya había borrado mi nombre.',
       },
     ],
-    attacks: ['silk_lunge', 'scissor_wave', 'needle_rain'],
+    attacks: ['sig_vesper', 'silk_lunge', 'scissor_wave', 'needle_rain'],
     lowHpLines: ['Las hebras de Víspera se tensan hasta romperse.'],
     spareableLine: 'Víspera baja las tijeras con una sonrisa tras la máscara. Puedes Liberarlo.',
     killLine: '"La capa... quedó sin el último hilo..."',
@@ -424,7 +425,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
         bossReply: 'QUE SUENE LA CAMPANA... AL FIN ES DE DÍA.',
       },
     ],
-    attacks: ['clock_shock', 'pendulum_cleave', 'gear_toss'],
+    attacks: ['sig_chronos', 'clock_shock', 'pendulum_cleave', 'gear_toss'],
     lowHpLines: ['Las placas de hierro de Cronos crujen con peso milenario.'],
     spareableLine: 'Cronos detiene las manecillas. Su deber ha terminado: puedes Liberarlo.',
     killLine: '"00:00... Al fin... quietud."',
@@ -478,7 +479,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
         bossReply: 'Toma mi espada de escarcha. Ya no la necesito.',
       },
     ],
-    attacks: ['void_slash', 'silk_lunge', 'orb_spiral', 'ash_flurry'],
+    attacks: ['sig_umbra', 'void_slash', 'silk_lunge', 'orb_spiral', 'ash_flurry'],
     lowHpLines: ['La capa oscura de Umbra se deshilacha en chispas blancas.'],
     spareableLine: 'Umbra clava su hoja y baja la cabeza. Puedes Liberarlo.',
     killLine: '"...Tu filo... merecía llevarla..." Se desvanece dejando su espada.',
@@ -532,7 +533,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
         bossReply: 'Qué voluntad tan firme bajo tan pequeños cuernos.',
       },
     ],
-    attacks: ['thorn_wave', 'bell_pulse', 'clock_shock', 'needle_rain'],
+    attacks: ['sig_velora', 'thorn_wave', 'bell_pulse', 'clock_shock', 'needle_rain'],
     lowHpLines: ['Cristales blancos caen de su manto como nieve lenta.'],
     spareableLine: 'Vélora extiende la mano en paz. Puedes Liberarla.',
     killLine: '"Cuida... lo que queda del santuario..."',
@@ -595,6 +596,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
     ],
     // Aurelio can draw randomly from EVERY attack across the entire game!
     attacks: [
+      'sig_aurelio',
       'moth_swoop',
       'lantern_sweep',
       'silk_lunge',
@@ -620,4 +622,5 @@ export const ENEMIES: Record<string, EnemyDef> = {
     hasTruePhase: true,
   },
   ...DLC_ENEMIES,
+  ...DLC2_ENEMIES,
 };

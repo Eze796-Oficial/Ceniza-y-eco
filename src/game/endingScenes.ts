@@ -736,6 +736,74 @@ export function renderEndingScene(
     // Young Aurelio stands firm with tall gleaming Aguja planted ahead
     drawPlayer(ctx, cx - 26, floorY - 12, 'right', 0, 2.45, false, 'hornet');
     drawPlantedGreatsword(ctx, cx + 10, floorY - 2, -0.14, 0.55 + Math.sin(t * 5) * 0.2);
+  } else if (endingId === 'dlc2_tinta_libre') {
+    // DLC II FINAL I — Liberated Archive: fluttering pages rising under moonlight
+    drawHallPillars(ctx, vw, floorY, 0.72);
+    drawFloorBand(ctx, vw, vh, floorY, 0.72);
+    // Moonlit skylight beam
+    const beam = ctx.createLinearGradient(cx, 0, cx, floorY);
+    beam.addColorStop(0, 'rgba(255,255,255,0.22)');
+    beam.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = beam;
+    ctx.fillRect(cx - 88, 0, 176, floorY);
+    // Rising ink-white pages
+    for (let i = 0; i < 20; i++) {
+      const px2 = cx - 180 + ((i * 39 + Math.sin(t + i) * 18) % 360);
+      const py2 = floorY - (((t * 28 + i * 27) % (floorY + 20)));
+      ctx.fillStyle = i % 3 === 0 ? '#FFFFFF' : '#CFCFCF';
+      ctx.fillRect(Math.floor(px2), Math.floor(py2), 8, 10);
+      ctx.fillStyle = '#222222';
+      ctx.fillRect(Math.floor(px2 + 2), Math.floor(py2 + 3), 4, 1);
+    }
+    drawWorldSprite(ctx, 'vega', cx - 64, floorY - 8, t, 2.25, true);
+    drawWorldSprite(ctx, 'archivista_ow', cx + 68, floorY - 8, t, 2.25, false);
+    drawPlayer(ctx, cx, floorY - 12, 'down', 0, 2.4, false, 'shade');
+    drawRisingLanterns(ctx, vw, t, 10);
+  } else if (endingId === 'dlc2_eclipse_eterno') {
+    // DLC II FINAL II — Eclipse de Papel: dark eclipse disc & silent throne
+    drawHallPillars(ctx, vw, floorY, 0.3);
+    drawFloorBand(ctx, vw, vh, floorY, 0.3);
+    // Giant monochrome eclipse halo overhead
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, 88, 42, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#050505';
+    ctx.beginPath();
+    ctx.arc(cx, 88, 39, 0, Math.PI * 2);
+    ctx.fill();
+    // Fallen pages across floor
+    for (let i = 0; i < 14; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#787878' : '#3C3C3C';
+      ctx.fillRect(cx - 170 + i * 26, floorY - 4 + (i % 3), 12, 3);
+    }
+    drawPlayer(ctx, cx - 10, floorY - 12, 'down', 0, 2.45, false, 'shade');
+    drawPlantedGreatsword(ctx, cx + 32, floorY - 2, -0.1, 0.4 + Math.sin(t * 4) * 0.15);
+  } else if (endingId === 'dlc2_pagina_cero') {
+    // DLC II TRUE ENDING — Página Cero: full starlight skylight, Vega, Vélox, Astrea & Scribe
+    const sky = ctx.createLinearGradient(0, 0, 0, floorY);
+    sky.addColorStop(0, '#2B2B2B');
+    sky.addColorStop(1, '#0C0C0C');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, vw, floorY);
+    drawHallPillars(ctx, vw, floorY, 0.95);
+    drawFloorBand(ctx, vw, vh, floorY, 0.95);
+    // Constellation stars
+    for (let i = 0; i < 36; i++) {
+      const sx2 = (i * 73) % vw;
+      const sy2 = (i * 41) % (floorY - 40);
+      ctx.fillStyle = Math.sin(t * 3 + i) > 0 ? '#FFFFFF' : '#8A8A8A';
+      ctx.fillRect(sx2, sy2, i % 5 === 0 ? 3 : 2, i % 5 === 0 ? 3 : 2);
+    }
+    // Glowing Seal of the Archive floating above center
+    drawMatrix(ctx, RELIC_QUILL, cx - 12, floorY - 106 + Math.sin(t * 2.4) * 5, 2.6);
+    drawWorldSprite(ctx, 'vega', cx - 118, floorY - 8, t, 2.2, true);
+    drawWorldSprite(ctx, 'velox_ow', cx - 58, floorY - 8, t, 2.2, true);
+    drawWorldSprite(ctx, 'astrea_ow', cx + 58, floorY - 8, t, 2.2, true);
+    drawWorldSprite(ctx, 'archivista_ow', cx + 118, floorY - 8, t, 2.2, true);
+    drawPlayer(ctx, cx, floorY - 12, 'down', 0, 2.45, false, 'shade');
+    drawRisingLanterns(ctx, vw, t, 18);
   }
 
   // Subtle top vignette for the ending title band

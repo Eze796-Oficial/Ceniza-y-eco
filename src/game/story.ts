@@ -1,4 +1,5 @@
 import { DLC_ACHIEVEMENTS, DLC_DIALOGUES, DLC_ENDINGS, DLC_ITEMS } from './dlcContent';
+import { DLC2_ACHIEVEMENTS, DLC2_DIALOGUES, DLC2_ENDINGS, DLC2_ITEMS } from './dlc2Content';
 import { AchievementDef, DialogueNode, EndingDef, EndingId, ItemDef, PersistentFlags } from './types';
 
 export const ITEMS: Record<string, ItemDef> = {
@@ -113,6 +114,7 @@ export const ITEMS: Record<string, ItemDef> = {
     flavor: 'Armadura ceremonial de Vélora. Protege tu máscara contra la tormenta.',
   },
   ...DLC_ITEMS,
+  ...DLC2_ITEMS,
 };
 
 export const ACHIEVEMENTS: AchievementDef[] = [
@@ -193,6 +195,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     desc: 'Resuelve un puzle de runas o campanas del valle.',
   },
   ...DLC_ACHIEVEMENTS,
+  ...DLC2_ACHIEVEMENTS,
 ];
 
 export const ENDINGS: Record<EndingId, EndingDef> = {
@@ -264,6 +267,7 @@ export const ENDINGS: Record<EndingId, EndingDef> = {
     ],
   },
   ...DLC_ENDINGS,
+  ...DLC2_ENDINGS,
 };
 
 export const DIALOGUES: Record<string, DialogueNode> = {
@@ -993,6 +997,7 @@ export const DIALOGUES: Record<string, DialogueNode> = {
     text: 'Una advertencia: Aurelio domina los ataques de todos los guardianes... e incluso los combina cuando cae su guardia. Buena suerte.',
   },
   ...DLC_DIALOGUES,
+  ...DLC2_DIALOGUES,
 };
 
 export function pickTiloDialogue(flags: PersistentFlags): string {

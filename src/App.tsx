@@ -10,11 +10,14 @@ import {
   BookOpen,
   HelpCircle,
   Lock,
+  ChevronDown,
+  ChevronUp,
   Map as MapIcon,
 } from 'lucide-react';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { WorldMapModal } from './components/WorldMapModal';
 import { DLC_ROOMS } from './game/dlcWorld';
+import { DLC2_ROOMS } from './game/dlc2World';
 import { GameEngine } from './game/engine';
 import { JOURNAL_ENTRIES, JournalEntry } from './game/journal';
 import { drawBattleEnemy, drawWorldSprite } from './game/sprites';
@@ -24,6 +27,7 @@ import { ROOMS } from './game/world';
 
 const BASE_TOTAL_ROOMS = Object.keys(ROOMS).length;
 const DLC_TOTAL_ROOMS = Object.keys(DLC_ROOMS).length;
+const DLC2_TOTAL_ROOMS = Object.keys(DLC2_ROOMS).length;
 
 const ENDING_ORDER: EndingId[] = [
   'alba_papel',
@@ -34,6 +38,9 @@ const ENDING_ORDER: EndingId[] = [
   'dlc_vigilia',
   'dlc_amanecer',
   'dlc_silencio_eterno',
+  'dlc2_tinta_libre',
+  'dlc2_eclipse_eterno',
+  'dlc2_pagina_cero',
 ];
 
 function formatTime(sec: number): string {
@@ -171,6 +178,7 @@ export default function App() {
   const [snap, setSnap] = useState<EngineSnapshot | null>(null);
   const [journalTab, setJournalTab] = useState<'friend' | 'enemy'>('friend');
   const [tutorialStep, setTutorialStep] = useState(0);
+  const [dlcTableOpen, setDlcTableOpen] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -187,7 +195,12 @@ export default function App() {
 
   const eng = engineRef.current;
   const appScreen = snap?.appScreen ?? 'TITLE';
-  const totalRooms = snap?.campaign === 'dlc' ? DLC_TOTAL_ROOMS : BASE_TOTAL_ROOMS;
+  const totalRooms =
+    snap?.campaign === 'dlc2'
+      ? DLC2_TOTAL_ROOMS
+      : snap?.campaign === 'dlc'
+        ? DLC_TOTAL_ROOMS
+        : BASE_TOTAL_ROOMS;
   const isPlaying = appScreen === 'PLAYING';
   const isBattle = isPlaying && snap?.playMode === 'BATTLE' && snap.battle;
   const isDialogue = isPlaying && snap?.playMode === 'DIALOGUE' && snap.dialogue;
@@ -477,42 +490,123 @@ export default function App() {
               </button>
             </div>
 
-            {/* DLC: Crónicas del Alba — Unlocked after completing at least 1 ending */}
-            <div className="mt-1 border-2 border-white/40 bg-black/75 px-4 py-2.5 flex flex-col sm:flex-row items-center gap-3">
-              <div className="text-center sm:text-left">
-                <div className="font-pixel-title text-[9px] flex items-center justify-center sm:justify-start gap-1.5 text-white">
-                  {!snap.dlcUnlocked && <Lock className="w-3 h-3 text-white/70" />}
-                  <span>DLC · CRÓNICAS DEL ALBA</span>
-                </div>
-                <div className="font-pixel-body text-base text-white/70 leading-tight mt-0.5">
-                  {snap.dlcUnlocked
-                    ? 'El Reino Antiguo · Juega como Aurelio joven'
-                    : `Desbloquea al conseguir 1 final (${snap.meta.endings.length}/1)`}
-                </div>
-              </div>
-              {snap.dlcUnlocked ? (
-                <div className="flex items-center gap-2 shrink-0">
-                  {snap.hasDlcSave && (
-                    <button
-                      type="button"
-                      onClick={() => eng?.continueDlcGame()}
-                      className="pixel-btn font-pixel-title text-[9px] px-3 py-1.5 cursor-pointer whitespace-nowrap"
-                    >
-                      Continuar
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => eng?.startDlcNewGame()}
-                    className="pixel-btn font-pixel-title text-[9px] px-3 py-1.5 cursor-pointer whitespace-nowrap"
-                  >
-                    {snap.hasDlcSave ? 'Nueva' : 'Jugar'}
-                  </button>
-                </div>
-              ) : (
-                <span className="font-pixel-title text-[8px] text-white/50 border border-white/25 px-2.5 py-1 whitespace-nowrap">
-                  BLOQ
+            {/* Collapsible DLC Dropdown Table */}
+            <div className="mt-1 w-full max-w-[680px] flex flex-col items-center">
+              <button
+                type="button"
+                onClick={() => setDlcTableOpen((prev) => !prev)}
+                aria-expanded={dlcTableOpen}
+                className="pixel-btn font-pixel-title text-[9px] px-4 py-2 flex items-center gap-2 cursor-pointer whitespace-nowrap"
+              >
+                <span>
+                  DLCs · {(snap.dlcUnlocked ? 1 : 0) + (snap.dlc2Unlocked ? 1 : 0)}/2
                 </span>
+                {dlcTableOpen ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </button>
+
+              {dlcTableOpen && (
+                <div className="mt-2 w-full border-2 border-white/55 bg-black/90 overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b-2 border-white/30 bg-white/5 font-pixel-title text-[7px] sm:text-[8px] text-white/70">
+                        <th className="py-2 px-3">DLC</th>
+                        <th className="py-2 px-3">Héroe / Estado</th>
+                        <th className="py-2 px-2 text-center">Salas</th>
+                        <th className="py-2 px-3 text-right">Acción</th>
+                      </tr>
+                    </thead>
+                    <tbody className="font-pixel-body text-base sm:text-lg">
+                      <tr className="border-b border-white/20">
+                        <td className="py-2 px-3 text-white whitespace-nowrap">
+                          <div className="font-pixel-title text-[8px] flex items-center gap-1.5">
+                            {!snap.dlcUnlocked && <Lock className="w-3 h-3 text-white/60 shrink-0" />}
+                            <span>DLC I · Crónicas del Alba</span>
+                          </div>
+                        </td>
+                        <td className="py-2 px-3 text-white/75 leading-tight">
+                          {snap.dlcUnlocked
+                            ? 'Aurelio joven · Reino Antiguo'
+                            : `Consigue 1 final (${snap.meta.endings.length}/1)`}
+                        </td>
+                        <td className="py-2 px-2 text-center text-white/80 tabular-nums">
+                          {DLC_TOTAL_ROOMS}
+                        </td>
+                        <td className="py-2 px-3 text-right whitespace-nowrap">
+                          {snap.dlcUnlocked ? (
+                            <div className="inline-flex items-center gap-1.5">
+                              {snap.hasDlcSave && (
+                                <button
+                                  type="button"
+                                  onClick={() => eng?.continueDlcGame()}
+                                  className="pixel-btn font-pixel-title text-[7px] sm:text-[8px] px-2.5 py-1 cursor-pointer"
+                                >
+                                  Cont.
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => eng?.startDlcNewGame()}
+                                className="pixel-btn font-pixel-title text-[7px] sm:text-[8px] px-2.5 py-1 cursor-pointer"
+                              >
+                                {snap.hasDlcSave ? 'Nueva' : 'Jugar'}
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="font-pixel-title text-[7px] text-white/50 border border-white/25 px-2 py-0.5">
+                              BLOQ
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="py-2 px-3 text-white whitespace-nowrap">
+                          <div className="font-pixel-title text-[8px] flex items-center gap-1.5">
+                            {!snap.dlc2Unlocked && <Lock className="w-3 h-3 text-white/60 shrink-0" />}
+                            <span>DLC II · Archivo de Sombras</span>
+                          </div>
+                        </td>
+                        <td className="py-2 px-3 text-white/75 leading-tight">
+                          {snap.dlc2Unlocked
+                            ? 'Escriba de Sombra · Códice Cero'
+                            : `Consigue 2 finales (${snap.meta.endings.length}/2)`}
+                        </td>
+                        <td className="py-2 px-2 text-center text-white/80 tabular-nums">
+                          {DLC2_TOTAL_ROOMS}
+                        </td>
+                        <td className="py-2 px-3 text-right whitespace-nowrap">
+                          {snap.dlc2Unlocked ? (
+                            <div className="inline-flex items-center gap-1.5">
+                              {snap.hasDlc2Save && (
+                                <button
+                                  type="button"
+                                  onClick={() => eng?.continueDlc2Game()}
+                                  className="pixel-btn font-pixel-title text-[7px] sm:text-[8px] px-2.5 py-1 cursor-pointer"
+                                >
+                                  Cont.
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => eng?.startDlc2NewGame()}
+                                className="pixel-btn font-pixel-title text-[7px] sm:text-[8px] px-2.5 py-1 cursor-pointer"
+                              >
+                                {snap.hasDlc2Save ? 'Nueva' : 'Jugar'}
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="font-pixel-title text-[7px] text-white/50 border border-white/25 px-2 py-0.5">
+                              BLOQ
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
           </div>
@@ -901,7 +995,11 @@ export default function App() {
           <div className="pixel-box w-full max-w-md p-6 flex flex-col gap-5">
             <div>
               <div className="font-pixel-title text-base text-white">
-                {snap.campaign === 'dlc' ? 'PAUSA · CRÓNICAS DEL ALBA' : 'PAUSA'}
+                {snap.campaign === 'dlc2'
+                  ? 'PAUSA · ARCHIVO DE SOMBRAS'
+                  : snap.campaign === 'dlc'
+                    ? 'PAUSA · CRÓNICAS DEL ALBA'
+                    : 'PAUSA'}
               </div>
               <div className="font-pixel-body text-lg text-white/70 mt-1 tabular-nums">
                 {snap.roomAct} · {formatTime(snap.playTimeSec)}
@@ -918,7 +1016,7 @@ export default function App() {
               <span className="text-white/70">Coraza</span>
               <span className="text-right truncate">{snap.armorName}</span>
               <span className="text-white/70">Llaves · Reliquias</span>
-              <span className="text-right">{snap.keys.length} · {snap.relicCount}/{snap.campaign === 'dlc' ? 1 : 3}</span>
+              <span className="text-right">{snap.keys.length} · {snap.relicCount}/{snap.campaign === 'base' ? 3 : 1}</span>
               <span className="text-white/70">Mapa · Diario</span>
               <span className="text-right">{snap.visitedRooms.length}/{totalRooms} · {snap.journalCount}/{snap.journalTotal}</span>
               <span className="text-white/70">Parries · Logros</span>
@@ -1173,7 +1271,7 @@ export default function App() {
             <div className="font-pixel-body text-xl sm:text-[26px] leading-snug text-white/95 min-h-[58px] flex items-center justify-center">
               {snap.endingSlide < ENDINGS[snap.endingId].lines.length
                 ? ENDINGS[snap.endingId].lines[snap.endingSlide]
-                : `Gracias por jugar · Diario: ${snap.journalCount}/${snap.journalTotal} · Parries: ${snap.parries} · Reliquias: ${snap.relicCount}/3`}
+                : `Gracias por jugar · Diario: ${snap.journalCount}/${snap.journalTotal} · Parries: ${snap.parries} · Reliquias: ${snap.relicCount}/${snap.campaign === 'base' ? 3 : 1}`}
             </div>
             <div className="font-pixel-title text-[8px] text-white/70 pixel-blink text-right">
               {snap.endingSlide < ENDINGS[snap.endingId].lines.length

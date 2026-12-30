@@ -348,56 +348,140 @@ export function drawPlayer(
   walkFrame: number,
   scale = 2,
   sitting = false,
-  variant: 'knight' | 'hornet' = 'knight'
+  variant: 'knight' | 'hornet' | 'shade' = 'knight'
 ): void {
   // Subtle pale floor shadow
-  ctx.fillStyle = 'rgba(255,255,255,0.14)';
+  ctx.fillStyle = variant === 'shade' ? 'rgba(200,200,255,0.16)' : 'rgba(255,255,255,0.14)';
   ctx.fillRect(Math.floor(x - 9), Math.floor(y + 11), 18, 4);
 
   const isHornet = variant === 'hornet';
+  const isShade = variant === 'shade';
+
+  if (isShade) {
+    // Pale scribe halo behind the hooded Escriba de Sombra
+    ctx.strokeStyle = 'rgba(255,255,255,0.34)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(Math.floor(x), Math.floor(y - 16), 11, 0, Math.PI * 2);
+    ctx.stroke();
+  }
 
   if (sitting) {
-    const sitMat = isHornet ? HORNET_SIT : KNIGHT_SIT;
-    drawMatrix(ctx, sitMat, x - (sitMat[0].length * scale) / 2, y - sitMat.length * scale + 9, scale);
+    const sitMat = isHornet || isShade ? HORNET_SIT : KNIGHT_SIT;
+    drawMatrix(ctx, sitMat, x - (sitMat[0].length * scale) / 2, y - sitMat.length * scale + 9, scale, {
+      invert: isShade,
+    });
     return;
   }
 
   const bob = walkFrame % 2 === 1 ? -1 : 0;
-  let mat = isHornet ? HORNET_DOWN_IDLE : KNIGHT_DOWN_IDLE;
+  let mat = isHornet || isShade ? HORNET_DOWN_IDLE : KNIGHT_DOWN_IDLE;
   let flip = false;
   if (dir === 'down') {
-    mat = isHornet
+    mat = isHornet || isShade
       ? (walkFrame % 2 === 1 ? HORNET_DOWN_WALK : HORNET_DOWN_IDLE)
       : (walkFrame % 2 === 1 ? KNIGHT_DOWN_WALK : KNIGHT_DOWN_IDLE);
     flip = walkFrame === 3;
   } else if (dir === 'up') {
-    mat = isHornet ? HORNET_UP_IDLE : KNIGHT_UP_IDLE;
+    mat = isHornet || isShade ? HORNET_UP_IDLE : KNIGHT_UP_IDLE;
     flip = walkFrame % 2 === 1;
   } else if (dir === 'right') {
-    mat = isHornet
+    mat = isHornet || isShade
       ? (walkFrame % 2 === 1 ? HORNET_SIDE_WALK : HORNET_SIDE_IDLE)
       : (walkFrame % 2 === 1 ? KNIGHT_SIDE_WALK : KNIGHT_SIDE_IDLE);
   } else {
-    mat = isHornet
+    mat = isHornet || isShade
       ? (walkFrame % 2 === 1 ? HORNET_SIDE_WALK : HORNET_SIDE_IDLE)
       : (walkFrame % 2 === 1 ? KNIGHT_SIDE_WALK : KNIGHT_SIDE_IDLE);
     flip = true;
   }
 
-  // Sleek long gleaming Aguja Real at back for Hornet-style hero
+  // Sleek long gleaming Aguja Real / Pluma de Sombra at back
   if (dir === 'left' || dir === 'right') {
-    ctx.fillStyle = isHornet ? '#FFFFFF' : '#EAEAEA';
-    const bx = dir === 'right' ? x - (isHornet ? 13 : 11) : x + (isHornet ? 11 : 9);
-    ctx.fillRect(Math.floor(bx), Math.floor(y - (isHornet ? 18 : 11) + bob), 2, isHornet ? 20 : 13);
+    ctx.fillStyle = isShade ? '#DCDCDC' : isHornet ? '#FFFFFF' : '#EAEAEA';
+    const bx = dir === 'right' ? x - (isHornet || isShade ? 13 : 11) : x + (isHornet || isShade ? 11 : 9);
+    ctx.fillRect(Math.floor(bx), Math.floor(y - (isHornet || isShade ? 18 : 11) + bob), 2, isHornet || isShade ? 20 : 13);
+    if (isShade) {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(Math.floor(bx - 1), Math.floor(y - 20 + bob), 4, 3);
+    }
   }
 
-  drawMatrix(ctx, mat, x - (mat[0].length * scale) / 2, y - mat.length * scale + 12 + bob, scale, { flipX: flip });
+  drawMatrix(ctx, mat, x - (mat[0].length * scale) / 2, y - mat.length * scale + 12 + bob, scale, {
+    flipX: flip,
+    invert: isShade,
+  });
+  if (isShade) {
+    // Crisp white eyes so the shadow scribe stays iconic and legible
+    ctx.fillStyle = '#FFFFFF';
+    const ey = Math.floor(y - 12 + bob);
+    if (dir === 'down') {
+      ctx.fillRect(Math.floor(x - 4), ey, 2, 3);
+      ctx.fillRect(Math.floor(x + 2), ey, 2, 3);
+    } else if (dir === 'right') {
+      ctx.fillRect(Math.floor(x + 2), ey, 2, 3);
+    } else if (dir === 'left') {
+      ctx.fillRect(Math.floor(x - 4), ey, 2, 3);
+    }
+  }
 }
 
 // ============================================================
-// SIDE-VIEW DUEL KNIGHT (Larger crisp battle hero sprite!)
+// SIDE-VIEW DUEL HERO (Knight, Aurelio/Hornet & Escriba de Sombra!)
 // ============================================================
 export type DuelPose = 'idle' | 'run' | 'jump' | 'dash' | 'slash' | 'parry' | 'focus' | 'hurt';
+
+const SHADE_SIDE_IDLE = [
+  '....WWWW....',
+  '...WBBBBW...',
+  '..WBBBBBBW..',
+  '..WBBWWBBW..',
+  '..WBBBBBBW..',
+  '...WGGGGW...',
+  '..WWGGGGWW..',
+  '.WLBBBBBBW..',
+  'WWLBBBBBBWW.',
+  '.W.WWBBWW...',
+  'W..W.WW.W...',
+];
+
+const SHADE_SIDE_WALK = [
+  '....WWWW....',
+  '...WBBBBW...',
+  '..WBBBBBBW..',
+  '..WBBWWBBW..',
+  '..WBBBBBBW..',
+  '...WGGGGW...',
+  '..WWGGGGWW..',
+  '.WBBBBBBWW..',
+  'W.WBBBBB.W..',
+  '..WW..WW....',
+  '.W......W...',
+];
+
+const SHADE_SIDE_JUMP = [
+  '....WWWW....',
+  '...WBBBBW...',
+  '..WBBBBBBW..',
+  '..WBBWWBBW..',
+  '..WBBBBBBW..',
+  '...WGGGGW...',
+  '.WWWGGGGWW..',
+  'W.WBBBBBBWW.',
+  '..WW.WW.W...',
+  '.W....W.....',
+];
+
+const SHADE_SIDE_DASH = [
+  '.....WWWW...',
+  '....WBBBBW..',
+  '...WBBBBBBW.',
+  '...WBBWWBBW.',
+  '..WWGGGGGGW.',
+  'WWLBBBBBBWW.',
+  'W.WBBBBBBW..',
+  '..WW..WW....',
+];
 
 export function drawDuelKnight(
   ctx: CanvasRenderingContext2D,
@@ -406,36 +490,61 @@ export function drawDuelKnight(
   pose: DuelPose,
   t: number,
   invuln = false,
-  variant: 'knight' | 'hornet' = 'knight'
+  variant: 'knight' | 'hornet' | 'shade' = 'knight'
 ): void {
   if (invuln && Math.floor(t * 18) % 2 === 0) return;
 
   const isHornet = variant === 'hornet';
+  const isShade = variant === 'shade';
   const s = 3;
-  const mat = isHornet
+  const mat = isShade
     ? (pose === 'jump'
-        ? HORNET_SIDE_JUMP
+        ? SHADE_SIDE_JUMP
         : pose === 'dash'
-          ? HORNET_SIDE_DASH
+          ? SHADE_SIDE_DASH
           : pose === 'run'
-            ? HORNET_SIDE_WALK
-            : HORNET_SIDE_IDLE)
-    : (pose === 'jump'
-        ? KNIGHT_SIDE_JUMP
-        : pose === 'dash'
-          ? KNIGHT_SIDE_DASH
-          : pose === 'run'
-            ? KNIGHT_SIDE_WALK
-            : KNIGHT_SIDE_IDLE);
+            ? SHADE_SIDE_WALK
+            : SHADE_SIDE_IDLE)
+    : isHornet
+      ? (pose === 'jump'
+          ? HORNET_SIDE_JUMP
+          : pose === 'dash'
+            ? HORNET_SIDE_DASH
+            : pose === 'run'
+              ? HORNET_SIDE_WALK
+              : HORNET_SIDE_IDLE)
+      : (pose === 'jump'
+          ? KNIGHT_SIDE_JUMP
+          : pose === 'dash'
+            ? KNIGHT_SIDE_DASH
+            : pose === 'run'
+              ? KNIGHT_SIDE_WALK
+              : KNIGHT_SIDE_IDLE);
   const w = mat[0].length * s;
   const h = mat.length * s;
-  const breath = pose === 'idle' ? Math.round(Math.sin(t * 3.2) * 1.5) : 0;
+  const breath = pose === 'idle' ? Math.round(Math.sin(t * 3.2) * (isShade ? 2 : 1.5)) : 0;
 
   ctx.save();
   // Pure integer translation — NO fractional scale() so pixel squares never split!
   const tx = Math.round(x) + (pose === 'slash' ? 6 : 0) + (pose === 'hurt' ? -3 : 0);
   const ty = Math.round(y) + breath;
   ctx.translate(tx, ty);
+
+  // Distinct astral lunar halo & orbiting ink drops for Escriba de Sombra
+  if (isShade) {
+    ctx.strokeStyle = 'rgba(225,225,255,0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, -h + 10, 15, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = 0; i < 3; i++) {
+      const ang = t * 2.4 + (i * Math.PI * 2) / 3;
+      const dx = Math.cos(ang) * 20;
+      const dy = -20 + Math.sin(ang * 1.4) * 8;
+      ctx.fillStyle = i === 0 ? '#FFFFFF' : '#9E9E9E';
+      ctx.fillRect(Math.floor(dx - 1), Math.floor(dy - 1), 3, 3);
+    }
+  }
 
   // Ground focus pale aura
   if (pose === 'focus') {
@@ -456,28 +565,69 @@ export function drawDuelKnight(
     ctx.setLineDash([]);
   }
 
-  // Slender Agujón blade behind or raised
+  // Slender Agujón blade / Pluma de Sombra behind or raised
   if (pose === 'parry') {
-    // Raised gleaming parry guard arc!
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(16, -20, 24, -Math.PI * 0.45, Math.PI * 0.42);
-    ctx.stroke();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(14, -44, 4, 34);
+    if (isShade) {
+      // Circular ink-glyph ward for Escriba de Sombra
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(14, -20, 22, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.arc(14, -20, 16, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      // Raised gleaming parry guard arc!
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(16, -20, 24, -Math.PI * 0.45, Math.PI * 0.42);
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(14, -44, 4, 34);
+    }
   } else if (pose === 'slash') {
-    // Sweeping crescent nail slash
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.arc(22, -20, 34, -Math.PI * 0.55, Math.PI * 0.45);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(26, -20, 42, -Math.PI * 0.48, Math.PI * 0.36);
-    ctx.stroke();
+    if (isShade) {
+      // Double calligraphic ink arc slash
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(20, -20, 32, -Math.PI * 0.6, Math.PI * 0.5);
+      ctx.stroke();
+      ctx.strokeStyle = '#BFBFBF';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(28, -22, 44, -Math.PI * 0.42, Math.PI * 0.35);
+      ctx.stroke();
+    } else {
+      // Sweeping crescent nail slash
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(22, -20, 34, -Math.PI * 0.55, Math.PI * 0.45);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(26, -20, 42, -Math.PI * 0.48, Math.PI * 0.36);
+      ctx.stroke();
+    }
+  } else if (isShade) {
+    // Resting oversized silver Pluma de Sombra (quill nib!) at back
+    ctx.save();
+    ctx.translate(-14, -22);
+    ctx.rotate(-0.55);
+    ctx.fillStyle = '#DCDCDC';
+    ctx.fillRect(-1, -22, 2, 34);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(-4, -22, 8, 9);
+    ctx.fillRect(-3, -26, 6, 4);
+    ctx.fillStyle = '#1A1A1A';
+    ctx.fillRect(-1, -24, 2, 6);
+    ctx.restore();
   } else {
     // Resting diagonal blade at back
     ctx.save();
@@ -496,8 +646,15 @@ export function drawDuelKnight(
     drawMatrix(ctx, mat, -w / 2 - 11, -h, s, { alpha: 0.45 });
   }
 
-  // Main Knight sprite
+  // Main hero sprite
   drawMatrix(ctx, mat, -w / 2, -h, s, { invert: pose === 'hurt' });
+
+  // Crisp glowing eyes on Escriba de Sombra in combat
+  if (isShade && pose !== 'hurt') {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(1, -h + 9, 4, 4);
+    ctx.fillRect(7, -h + 9, 4, 4);
+  }
 
   ctx.restore();
 }
@@ -967,6 +1124,123 @@ const NPC_SPRITES: Record<string, string[]> = {
     '.WWLLWW.',
     '..W..W..',
   ],
+  // === DLC II · EL ARCHIVO DE LAS SOMBRAS ===
+  vega: [
+    '..WWWW..',
+    '.WLLLLW.',
+    '.WWBBWW.',
+    '..WWWW..',
+    '.WGGGGW.',
+    'WWLLLLWW',
+    '.W.WW.W.',
+    '..W..W..',
+  ],
+  bardo_tinta: [
+    '..W..W..',
+    '.WWWWWW.',
+    '.WLBBWL.',
+    '..WWWW..',
+    'WGGWWGGW',
+    '.WLLLLW.',
+    '.WW..WW.',
+  ],
+  oraculo_lira: [
+    '...WW...',
+    '..WLLW..',
+    '.WBBBBW.',
+    '.WLLLLW.',
+    'WWGGGGWW',
+    '.WWWWWW.',
+    '..W..W..',
+  ],
+  escriba_ciego: [
+    '..WWWW..',
+    '.WGGGGW.',
+    '.WBBBBW.',
+    '.WWWWWW.',
+    '.WLLLLW.',
+    'WWGGGGWW',
+    '..WWWW..',
+  ],
+  ink_hound_ow: [
+    'W..W....',
+    'WWWWWW..',
+    '.WBBWWW.',
+    '.WWGGWW.',
+    '.W.WW.W.',
+    '.W....W.',
+  ],
+  page_wisp_ow: [
+    '.WWWWWW.',
+    'WLLLLLLW',
+    'WLBBBLWW',
+    'WLLLLLLW',
+    '.W.WW.W.',
+    '..W..W..',
+  ],
+  mirror_shade_ow: [
+    '..WWWW..',
+    '.WLBBWL.',
+    'WWGGGGWW',
+    '.WLLLLW.',
+    'W.WWWW.W',
+    '..W..W..',
+  ],
+  quill_knight_ow: [
+    '...WW...',
+    '..WWWW..',
+    '.WBBBBW.',
+    'WWLLLLWW',
+    '.WGGGGW.',
+    '.WW..WW.',
+    '.W....W.',
+  ],
+  velox_ow: [
+    'W..WW..W',
+    '.WWWWWW.',
+    '.WLBBWL.',
+    'WWGGGGWW',
+    '.WLLLLW.',
+    'W.W..W.W',
+    '..W..W..',
+  ],
+  astrea_ow: [
+    'W.W..W.W',
+    '.WWWWWW.',
+    '.WBBBBW.',
+    'WWLLLLWW',
+    '.WGGGGW.',
+    'W.WWWW.W',
+    '.W.WW.W.',
+  ],
+  archivista_ow: [
+    'W.WWWW.W',
+    'WWWWWWWW',
+    '.WBBBBW.',
+    'WWLLLLWW',
+    'WGGWWGGW',
+    '.WLLLLW.',
+    'WW.WW.WW',
+  ],
+  caligrafo: [
+    '..WWWW..',
+    '.WLLLLW.',
+    '.WWBBWW.',
+    'W.WWWW.W',
+    '.WGGGGW.',
+    '.WLLLLW.',
+    '..WWWW..',
+    '..W..W..',
+  ],
+  musa_papel: [
+    '.W.WW.W.',
+    '..WWWW..',
+    '.WLBBWL.',
+    'WWLLLLWW',
+    '.WGGGGW.',
+    'W.WWWW.W',
+    '.W.WW.W.',
+  ],
 };
 
 export function drawWorldSprite(
@@ -1287,6 +1561,87 @@ const BATTLE_HERALDO = [
   '..W.WW.W..',
 ];
 
+const BATTLE_INK_HOUND = [
+  'W...W.......',
+  'WW.WWWWW....',
+  '.WWBWWBWWW..',
+  '.WWWWWWWWWW.',
+  '..WWGGGGWW..',
+  '.WWLLLLLLWW.',
+  '.W.WW..WW.W.',
+  'W..W....W..W',
+];
+
+const BATTLE_PAGE_WISP = [
+  '.WWWWWWWW.',
+  'WLLLLLLLLW',
+  'WLWWBBWWLW',
+  'WLLLLLLLLW',
+  'WLGGGGGGWW',
+  '.WLLLLLLW.',
+  '.WW.WW.WW.',
+  '..W.WW.W..',
+];
+
+const BATTLE_MIRROR_SHADE = [
+  '..WWWWWW..',
+  '.WWBBBBWW.',
+  '.WLLWWLLW.',
+  'WWGGGGGGWW',
+  'W.WLLLLW.W',
+  '.WWGGGGWW.',
+  '..WWWWWW..',
+  '.W..WW..W.',
+];
+
+const BATTLE_QUILL_KNIGHT = [
+  '....WW....',
+  '...WWWW...',
+  '..WWWWWW..',
+  '.WWBBBBWW.',
+  'WWLLLLLLWW',
+  'WGWGGGGWGW',
+  '.WWGGGGWW.',
+  '..WWLLWW..',
+  '.W..WW..W.',
+];
+
+const BATTLE_VELOX = [
+  'W...WW...W',
+  'WW.WWWW.WW',
+  '.WLLBBLLW.',
+  'WWGGGGGGWW',
+  '.WLLLLLLW.',
+  'WW.WWWW.WW',
+  'W..W..W..W',
+  '..W....W..',
+];
+
+const BATTLE_ASTREA = [
+  'W.W.WW.W.W',
+  '.WWWWWWWW.',
+  '.WWBBBBWW.',
+  'WWLLLLLLWW',
+  'WGGWWWWGGW',
+  '.WWGGGGWW.',
+  'WW.LLLL.WW',
+  '.W..WW..W.',
+  '..W....W..',
+];
+
+const BATTLE_ARCHIVISTA = [
+  'W..WWWW..W',
+  'WWWWWWWWWW',
+  '.WWBBBBWW.',
+  '.WBBWWBBW.',
+  'WWLLLLLLWW',
+  'WGGGGGGGGW',
+  'WWLWWWWLWW',
+  'W.WGGGGW.W',
+  '.WWLLLLWW.',
+  '..W.WW.W..',
+];
+
 export function drawBattleEnemy(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -1319,6 +1674,13 @@ export function drawBattleEnemy(
     case 'niobe': mat = BATTLE_NIOBE; baseScale = 5.8; break;
     case 'primordial': mat = BATTLE_PRIMORDIAL; baseScale = 6; break;
     case 'heraldo_silencio': mat = BATTLE_HERALDO; baseScale = 6.2; break;
+    case 'ink_hound': mat = BATTLE_INK_HOUND; baseScale = 4.8; break;
+    case 'page_wisp': mat = BATTLE_PAGE_WISP; baseScale = 4.8; break;
+    case 'mirror_shade': mat = BATTLE_MIRROR_SHADE; baseScale = 4.9; break;
+    case 'quill_knight': mat = BATTLE_QUILL_KNIGHT; baseScale = 5.1; break;
+    case 'velox': mat = BATTLE_VELOX; baseScale = 5.8; break;
+    case 'astrea': mat = BATTLE_ASTREA; baseScale = 5.9; break;
+    case 'archivista': mat = BATTLE_ARCHIVISTA; baseScale = 6.2; break;
     default: mat = BATTLE_MOTH; baseScale = 4.6;
   }
 
@@ -1413,6 +1775,29 @@ export function drawBattleEnemy(
     });
   }
 
+  if (id === 'astrea' && dissolve < 0.8) {
+    for (let i = 0; i < 6; i++) {
+      const a = time * 1.1 + (i / 6) * Math.PI * 2;
+      const sx2 = cx + Math.cos(a) * 68;
+      const sy2 = cy - h * 0.52 + Math.sin(a) * 28 + bob;
+      ctx.fillStyle = i % 2 === 0 ? '#FFFFFF' : '#BDBDBD';
+      ctx.fillRect(Math.floor(sx2 - 2), Math.floor(sy2 - 2), 4, 4);
+    }
+  }
+
+  if (id === 'archivista' && dissolve < 0.8) {
+    for (let i = 0; i < 4; i++) {
+      const a = time * 0.8 + (i / 4) * Math.PI * 2;
+      const px2 = cx + Math.cos(a) * 74;
+      const py2 = cy - h * 0.5 + Math.sin(a * 1.3) * 26 + bob;
+      ctx.fillStyle = '#E8E8E8';
+      ctx.fillRect(Math.floor(px2 - 5), Math.floor(py2 - 6), 10, 12);
+      ctx.fillStyle = '#222222';
+      ctx.fillRect(Math.floor(px2 - 3), Math.floor(py2 - 3), 6, 1);
+      ctx.fillRect(Math.floor(px2 - 3), Math.floor(py2), 6, 1);
+    }
+  }
+
   // Calm resonance halo when enemy is ready to be released
   if (spareGlow > 0.05 && dissolve === 0) {
     ctx.save();
@@ -1460,7 +1845,7 @@ export function drawTile(
   size: number,
   tx: number,
   ty: number,
-  theme: 'ruins' | 'forest' | 'salt' | 'clock' | 'sanctuary' | 'citadel' | 'grove' | 'aqueduct' | 'spire',
+  theme: 'ruins' | 'forest' | 'salt' | 'clock' | 'sanctuary' | 'citadel' | 'grove' | 'aqueduct' | 'spire' | 'catacombs' | 'observatory' | 'library',
   t: number
 ): void {
   const hash = ((tx * 73 + ty * 137) ^ (tx * ty)) & 255;
@@ -1473,7 +1858,13 @@ export function drawTile(
 
   if (kind === 0 || kind === 5 || kind === 6 || kind === 7 || kind === 8 || kind === 9) {
     ctx.fillStyle =
-      theme === 'citadel'
+      theme === 'catacombs'
+        ? '#090909'
+        : theme === 'observatory'
+          ? '#0E0E13'
+          : theme === 'library'
+            ? '#100E0C'
+            : theme === 'citadel'
         ? '#141414'
         : theme === 'grove'
           ? '#0E0E0E'

@@ -33,6 +33,9 @@ export const ZONE_LABELS: Record<ZoneId, string> = {
   grove: 'INVERNADERO DE SEDA',
   aqueduct: 'ACUEDUCTO DE MÁRMOL',
   spire: 'TORRE DEL JURAMENTO',
+  catacombs: 'CATACUMBAS DE TINTA',
+  observatory: 'OBSERVATORIO ROTO',
+  library: 'BIBLIOTECA DEL VACÍO',
 };
 
 export const ROOMS: Record<string, RoomDef> = {

@@ -47,6 +47,7 @@ import {
 } from './types';
 import { CampaignId } from './types';
 import { DLC_ROOMS } from './dlcWorld';
+import { DLC2_ROOMS } from './dlc2World';
 import { ROOMS } from './world';
 
 const VW = 640;
@@ -171,6 +172,35 @@ function createInitialDlcPlayer(): PlayerState {
   };
 }
 
+function createInitialDlc2Player(): PlayerState {
+  return {
+    x: 7.5,
+    y: 7.5,
+    dir: 'up',
+    roomId: 'dlc2_ink_gate',
+    hp: 56,
+    maxHp: 56,
+    lv: 3,
+    xp: 0,
+    atk: 19,
+    def: 3,
+    eco: 2,
+    parries: 0,
+    kills: 0,
+    spares: 0,
+    inventory: ['tinta_dulce', 'tinta_dulce'],
+    relics: [],
+    keys: [],
+    weapon: 'pluma_inicial',
+    armor: null,
+    visitedRooms: ['dlc2_ink_gate'],
+    journal: [],
+    flags: {},
+    playTimeSec: 0,
+    steps: 0,
+  };
+}
+
 export class GameEngine {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
@@ -193,6 +223,7 @@ export class GameEngine {
   private player: PlayerState = createInitialPlayer();
   private meta: MetaProgress = loadMeta();
   private battleSourceEntityId: string | null = null;
+  private prevRoomId: string | null = null;
 
   // Overworld state
   private held = new Set<string>();
@@ -280,6 +311,7 @@ export class GameEngine {
   private lungeHitDone = false;
   private puzzleProgress: Record<string, number> = {};
   private lockedToastCooldown = 0;
+  private pendingIntroTimer: number | null = null;
 
   // Ending screen state
   private endingId: EndingId | null = null;
@@ -315,11 +347,38 @@ export class GameEngine {
 
   public destroy(): void {
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
+    this.clearPendingIntro();
     this.toastTimers.forEach((id) => window.clearTimeout(id));
     window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('keyup', this.handleKeyUp);
     window.removeEventListener('blur', this.handleBlur);
     sound.stop();
+  }
+
+  private clearPendingIntro(): void {
+    if (this.pendingIntroTimer !== null) {
+      window.clearTimeout(this.pendingIntroTimer);
+      this.pendingIntroTimer = null;
+    }
+  }
+
+  private scheduleIntroDialogue(dialogueId: string, delayMs: number): void {
+    this.clearPendingIntro();
+    this.pendingIntroTimer = window.setTimeout(() => {
+      this.pendingIntroTimer = null;
+      if (this.appScreen === 'PLAYING' && this.playMode === 'OVERWORLD' && !this.activeDialogue) {
+        this.startDialogue(dialogueId);
+      }
+    }, delayMs);
+  }
+
+  private clearTransientRunState(): void {
+    this.clearPendingIntro();
+    this.battleSourceEntityId = null;
+    this.prevRoomId = null;
+    this.activeEntityFlag = undefined;
+    this.encounterCooldown = 0;
+    this.puzzleProgress = {};
   }
 
   private attachEvents(): void {
@@ -440,6 +499,7 @@ export class GameEngine {
   public startNewGame(): void {
     sound.unlock();
     sound.sfxSelect();
+    this.clearTransientRunState();
     this.campaign = 'base';
     this.player = createInitialPlayer();
     this.appScreen = 'PLAYING';
@@ -462,7 +522,7 @@ export class GameEngine {
       saveMeta(this.meta);
     } else if (room.introDialogueId && !this.player.flags[room.introOnceFlag ?? '']) {
       if (room.introOnceFlag) this.player.flags[room.introOnceFlag] = true;
-      window.setTimeout(() => this.startDialogue(room.introDialogueId!), 260);
+      this.scheduleIntroDialogue(room.introDialogueId, 260);
     }
     this.dirtySnap = true;
   }
@@ -475,6 +535,7 @@ export class GameEngine {
       return;
     }
     sound.sfxSecret();
+    this.clearTransientRunState();
     this.campaign = 'dlc';
     this.player = createInitialDlcPlayer();
     this.appScreen = 'PLAYING';
@@ -493,7 +554,39 @@ export class GameEngine {
     sound.playTrack(room.track);
     if (room.introDialogueId && !this.player.flags[room.introOnceFlag ?? '']) {
       if (room.introOnceFlag) this.player.flags[room.introOnceFlag] = true;
-      window.setTimeout(() => this.startDialogue(room.introDialogueId!), 260);
+      this.scheduleIntroDialogue(room.introDialogueId, 260);
+    }
+    this.dirtySnap = true;
+  }
+
+  public startDlc2NewGame(): void {
+    sound.unlock();
+    if (this.meta.endings.length < 2) {
+      sound.sfxBack();
+      this.pushToast('DLC II bloqueado', 'Consigue al menos 2 finales primero', 'save');
+      return;
+    }
+    sound.sfxSecret();
+    this.clearTransientRunState();
+    this.campaign = 'dlc2';
+    this.player = createInitialDlc2Player();
+    this.appScreen = 'PLAYING';
+    this.playMode = 'OVERWORLD';
+    this.restingBenchPos = null;
+    this.battleEnemy = null;
+    this.activeDialogue = null;
+    this.fxParticles = [];
+    this.floatingTexts = [];
+    this.shockRings = [];
+    this.fadeAlpha = 1;
+    this.fadePhase = 'in';
+    this.unlockAchievement('dlc2_archivo');
+    const room = this.currentRoom();
+    this.seedAmbientParticles(room.ambient);
+    sound.playTrack(room.track);
+    if (room.introDialogueId && !this.player.flags[room.introOnceFlag ?? '']) {
+      if (room.introOnceFlag) this.player.flags[room.introOnceFlag] = true;
+      this.scheduleIntroDialogue(room.introDialogueId, 260);
     }
     this.dirtySnap = true;
   }
@@ -507,6 +600,7 @@ export class GameEngine {
       return;
     }
     sound.sfxSelect();
+    this.clearTransientRunState();
     this.player = {
       ...createInitialPlayer(),
       ...save.player,
@@ -547,6 +641,7 @@ export class GameEngine {
       return;
     }
     sound.sfxSelect();
+    this.clearTransientRunState();
     this.player = {
       ...createInitialDlcPlayer(),
       ...save.player,
@@ -573,10 +668,57 @@ export class GameEngine {
     this.dirtySnap = true;
   }
 
+  public continueDlc2Game(): void {
+    sound.unlock();
+    if (this.meta.endings.length < 2) {
+      sound.sfxBack();
+      this.pushToast('DLC II bloqueado', 'Consigue al menos 2 finales primero', 'save');
+      return;
+    }
+    this.campaign = 'dlc2';
+    const save = loadSaveFor('dlc2');
+    if (!save) {
+      this.startDlc2NewGame();
+      return;
+    }
+    sound.sfxSelect();
+    this.clearTransientRunState();
+    this.player = {
+      ...createInitialDlc2Player(),
+      ...save.player,
+      eco: typeof save.player.eco === 'number' ? save.player.eco : 2,
+      parries: typeof save.player.parries === 'number' ? save.player.parries : 0,
+      keys: Array.isArray(save.player.keys) ? save.player.keys : [],
+      weapon: save.player.weapon ?? 'pluma_inicial',
+      armor: save.player.armor ?? null,
+      visitedRooms: Array.isArray(save.player.visitedRooms) && save.player.visitedRooms.length > 0
+        ? save.player.visitedRooms
+        : [save.player.roomId],
+      journal: Array.isArray(save.player.journal) ? save.player.journal : [],
+    };
+    this.appScreen = 'PLAYING';
+    this.playMode = 'OVERWORLD';
+    this.restingBenchPos = null;
+    this.battleEnemy = null;
+    this.activeDialogue = null;
+    this.fadeAlpha = 1;
+    this.fadePhase = 'in';
+    const room = this.currentRoom();
+    this.seedAmbientParticles(room.ambient);
+    sound.playTrack(room.track);
+    this.dirtySnap = true;
+  }
+
   public retryFromSave(): void {
     sound.unlock();
     sound.sfxSelect();
-    const baseInit = this.campaign === 'dlc' ? createInitialDlcPlayer() : createInitialPlayer();
+    this.clearTransientRunState();
+    const baseInit =
+      this.campaign === 'dlc2'
+        ? createInitialDlc2Player()
+        : this.campaign === 'dlc'
+          ? createInitialDlcPlayer()
+          : createInitialPlayer();
     const save = loadSaveFor(this.campaign);
     if (save) {
       this.player = {
@@ -612,6 +754,7 @@ export class GameEngine {
   public openScreen(screen: AppScreen): void {
     sound.unlock();
     sound.sfxSelect();
+    this.clearPendingIntro();
     this.appScreen = screen;
     if (screen === 'TITLE') sound.playTrack('title');
     this.dirtySnap = true;
@@ -629,6 +772,7 @@ export class GameEngine {
     ) {
       this.modalReturnScreen = this.appScreen;
     }
+    this.clearPendingIntro();
     this.held.clear();
     this.appScreen = screen;
     this.dirtySnap = true;
@@ -643,7 +787,7 @@ export class GameEngine {
       const room = this.currentRoom();
       if (room.introDialogueId && !this.player.flags[room.introOnceFlag ?? ''] && this.playMode === 'OVERWORLD') {
         if (room.introOnceFlag) this.player.flags[room.introOnceFlag] = true;
-        window.setTimeout(() => this.startDialogue(room.introDialogueId!), 160);
+        this.scheduleIntroDialogue(room.introDialogueId, 160);
       }
     }
     this.dirtySnap = true;
@@ -652,6 +796,7 @@ export class GameEngine {
   public pauseGame(): void {
     if (this.appScreen !== 'PLAYING') return;
     sound.sfxBack();
+    this.clearPendingIntro();
     this.held.clear();
     this.appScreen = 'PAUSED';
     this.dirtySnap = true;
@@ -814,13 +959,17 @@ export class GameEngine {
 
   // --- HELPERS ---
   private currentRoom(): RoomDef {
+    if (this.campaign === 'dlc2') {
+      return DLC2_ROOMS[this.player.roomId] ?? DLC2_ROOMS.dlc2_ink_gate;
+    }
     if (this.campaign === 'dlc') {
       return DLC_ROOMS[this.player.roomId] ?? DLC_ROOMS.dlc_citadel_gate;
     }
     return ROOMS[this.player.roomId] ?? ROOMS.ruins_start;
   }
 
-  private heroVariant(): 'knight' | 'hornet' {
+  private heroVariant(): 'knight' | 'hornet' | 'shade' {
+    if (this.campaign === 'dlc2') return 'shade';
     return this.campaign === 'dlc' ? 'hornet' : 'knight';
   }
 
@@ -910,8 +1059,9 @@ export class GameEngine {
   private startDialogue(id: string, entityFlag?: string): void {
     const node = DIALOGUES[id];
     if (!node) return;
+    const isFresh = this.activeDialogue === null;
     this.activeDialogue = node;
-    this.activeEntityFlag = entityFlag ?? this.activeEntityFlag;
+    this.activeEntityFlag = isFresh ? entityFlag : (entityFlag ?? this.activeEntityFlag);
     this.dialogueReveal = 0;
     this.dialogueChoiceIdx = 0;
     this.playMode = 'DIALOGUE';
@@ -1022,13 +1172,17 @@ export class GameEngine {
       const prevHp = this.player.armor ? (ITEMS[this.player.armor]?.maxHpBonus ?? 0) : 0;
       const nextDef = def.defBonus ?? 0;
       const nextHp = def.maxHpBonus ?? 0;
-      if (nextHp >= prevHp) {
+      const nextScore = nextHp + nextDef * 6;
+      const prevScore = prevHp + prevDef * 6;
+      if (nextScore >= prevScore) {
         this.player.def = this.player.def - prevDef + nextDef;
-        this.player.maxHp = this.player.maxHp - prevHp + nextHp;
-        this.player.hp = Math.min(this.player.maxHp, this.player.hp + (nextHp - prevHp));
+        this.player.maxHp = Math.max(1, this.player.maxHp - prevHp + nextHp);
+        this.player.hp = Math.min(this.player.maxHp, Math.max(1, this.player.hp + (nextHp - prevHp)));
         this.player.armor = def.id;
         sound.sfxSecret();
         this.pushToast('Armadura equipada', `${def.name} (${def.shortDesc})`, 'secret');
+      } else {
+        this.pushToast('Armadura hallada', `${def.name} (ya llevas una mejor)`, 'item');
       }
       this.dirtySnap = true;
       return;
@@ -1037,6 +1191,16 @@ export class GameEngine {
       this.player.inventory.push(def.id);
       sound.sfxHeal();
       this.pushToast('Objeto hallado', def.name, 'item');
+    } else {
+      const healAmt = Math.max(0, def.heal);
+      if (healAmt > 0 && this.player.hp < this.player.maxHp) {
+        this.player.hp = Math.min(this.player.maxHp, this.player.hp + healAmt);
+        sound.sfxHeal();
+        this.pushToast('Bolsa llena · Usado', `${def.name} (+${healAmt} HP)`, 'item');
+      } else {
+        sound.sfxBack();
+        this.pushToast('Bolsa llena', `No cupo ${def.name} (máx. 8 objetos)`, 'save');
+      }
     }
   }
 
@@ -1062,8 +1226,37 @@ export class GameEngine {
       return;
     }
 
+    const prefix =
+      pid === 'ruins_cellar'
+        ? 'sw_ruins_'
+        : pid === 'forest_weaver'
+          ? 'sw_fw_'
+          : pid === 'salt_bells'
+            ? 'sw_salt_'
+            : pid === 'clock_belfry'
+              ? 'sw_bf_'
+              : pid === 'dlc_puz_citadel'
+                ? 'puz_dc_'
+                : pid === 'dlc_puz_grove'
+                  ? 'puz_dg_'
+                  : pid === 'dlc_puz_aqueduct'
+                    ? 'puz_da_'
+                    : pid === 'dlc_puz_spire'
+                      ? 'puz_ds_'
+                      : pid === 'dlc2_puz_catacombs'
+                        ? 'puz_d2c_'
+                        : pid === 'dlc2_puz_observatory'
+                          ? 'puz_d2o_'
+                          : 'puz_d2l_';
+
     const total = pid === 'ruins_cellar' ? 2 : 3;
-    const expected = (this.puzzleProgress[pid] ?? 0) + 1;
+    let litCount = 0;
+    for (let i = 1; i <= total; i++) {
+      if (this.player.flags[`${prefix}${i}`]) litCount = i;
+      else break;
+    }
+    this.puzzleProgress[pid] = litCount;
+    const expected = litCount + 1;
 
     if (step === expected) {
       this.puzzleProgress[pid] = step;
@@ -1077,7 +1270,13 @@ export class GameEngine {
         this.flashAlpha = 0.65;
         this.shake = 7;
         sound.sfxSecret();
-        this.unlockAchievement(this.campaign === 'dlc' ? 'dlc_enigma' : 'maestro_enigmas');
+        this.unlockAchievement(
+          this.campaign === 'dlc2'
+            ? 'dlc2_enigma'
+            : this.campaign === 'dlc'
+              ? 'dlc_enigma'
+              : 'maestro_enigmas'
+        );
         if (pid === 'ruins_cellar') {
           this.giveItem('llave_hierro');
         } else if (pid === 'forest_weaver') {
@@ -1094,6 +1293,12 @@ export class GameEngine {
           this.giveItem('llave_marmol');
         } else if (pid === 'dlc_puz_spire') {
           this.pushToast('Abismo abierto', 'Desciende hacia la Sombra Primordial', 'secret');
+        } else if (pid === 'dlc2_puz_catacombs') {
+          this.giveItem('llave_tinta');
+        } else if (pid === 'dlc2_puz_observatory') {
+          this.giveItem('sello_archivo');
+        } else if (pid === 'dlc2_puz_library') {
+          this.giveItem('llave_eclipse');
         }
       } else {
         this.pushToast('Runa encendida', `${step} / ${total}`, 'item');
@@ -1102,22 +1307,6 @@ export class GameEngine {
     } else {
       // Wrong order: gently reset puzzle switches so the player can retry cleanly
       this.puzzleProgress[pid] = 0;
-      const prefix =
-        pid === 'ruins_cellar'
-          ? 'sw_ruins_'
-          : pid === 'forest_weaver'
-            ? 'sw_fw_'
-            : pid === 'salt_bells'
-              ? 'sw_salt_'
-              : pid === 'clock_belfry'
-                ? 'sw_bf_'
-                : pid === 'dlc_puz_citadel'
-                  ? 'puz_dc_'
-                  : pid === 'dlc_puz_grove'
-                    ? 'puz_dg_'
-                    : pid === 'dlc_puz_aqueduct'
-                      ? 'puz_da_'
-                      : 'puz_ds_';
       for (let i = 1; i <= total; i++) this.player.flags[`${prefix}${i}`] = false;
       sound.sfxBack();
       this.shake = 4;
@@ -1127,6 +1316,7 @@ export class GameEngine {
   }
 
   private triggerEnding(endingId: EndingId): void {
+    this.clearTransientRunState();
     this.endingId = endingId;
     this.endingSlide = 0;
     this.endingTimer = 0;
@@ -1153,6 +1343,16 @@ export class GameEngine {
 
   private isEntityVisible(ent: WorldEntity): boolean {
     return !ent.visibleIf || ent.visibleIf(this.player.flags);
+  }
+
+  private getBlockingDlcEnemy(room: RoomDef): WorldEntity | null {
+    if (this.campaign !== 'dlc' && this.campaign !== 'dlc2') return null;
+    for (const ent of room.entities) {
+      if (ent.kind === 'enemy' && ent.enemyId && this.isEntityVisible(ent)) {
+        return ent;
+      }
+    }
+    return null;
   }
 
   private collidesAt(room: RoomDef, nx: number, ny: number): boolean {
@@ -1234,6 +1434,23 @@ export class GameEngine {
         this.discoverJournal('iris');
       } else if (ent.id === 'belen_npc') {
         this.discoverJournal('belen');
+      } else if (ent.id === 'vega_npc') {
+        this.discoverJournal('vega');
+        if (this.player.flags.met_vega) dlgId = 'dlc2_vega_after';
+      } else if (ent.id === 'bardo_tinta_npc') {
+        this.discoverJournal('bardo_tinta');
+      } else if (ent.id === 'oraculo_lira_npc') {
+        this.discoverJournal('oraculo_lira');
+      } else if (ent.id === 'escriba_ciego_npc') {
+        this.discoverJournal('escriba_ciego');
+      } else if (ent.id === 'caligrafo_npc') {
+        this.discoverJournal('caligrafo');
+        if (this.player.flags.met_caligrafo) dlgId = 'dlc2_caligrafo_after';
+        else this.player.flags.met_caligrafo = true;
+      } else if (ent.id === 'musa_papel_npc') {
+        this.discoverJournal('musa_papel');
+        if (this.player.flags.met_musa_papel) dlgId = 'dlc2_musa_after';
+        else this.player.flags.met_musa_papel = true;
       } else if (ent.id === 'garden_memorial') {
         const anyKilled = this.player.flags.mora_killed || this.player.flags.vesper_killed || this.player.flags.chronos_killed;
         dlgId = anyKilled ? 'lore_garden_memorial_dark' : 'lore_garden_memorial_kind';
@@ -1682,6 +1899,8 @@ export class GameEngine {
     if (this.battleEnemy.id === 'cefiro') this.unlockAchievement('dlc_cefiro');
     if (this.battleEnemy.id === 'niobe') this.unlockAchievement('dlc_niobe');
     if (this.battleEnemy.id === 'primordial') this.unlockAchievement('dlc_primordial');
+    if (this.battleEnemy.id === 'velox') this.unlockAchievement('dlc2_velox');
+    if (this.battleEnemy.id === 'astrea') this.unlockAchievement('dlc2_astrea');
     if (this.battleEnemy.rewardItemId) {
       this.giveItem(this.battleEnemy.rewardItemId);
     }
@@ -1690,6 +1909,9 @@ export class GameEngine {
     if (this.battleEnemy.onWinFlag) this.player.flags[this.battleEnemy.onWinFlag] = true;
     if (this.battleSourceEntityId && this.battleSourceEntityId.startsWith('dlc_en_')) {
       const doneFlag = this.battleSourceEntityId.replace(/^dlc_en_([a-z]+)_(\d+)$/, 'dlc_$1$2_done');
+      this.player.flags[doneFlag] = true;
+    } else if (this.battleSourceEntityId && this.battleSourceEntityId.startsWith('dlc2_en_')) {
+      const doneFlag = this.battleSourceEntityId.replace(/^dlc2_en_([a-z]+)_(\d+)$/, 'dlc2_$1$2_done');
       this.player.flags[doneFlag] = true;
     }
     this.battleSourceEntityId = null;
@@ -1733,6 +1955,17 @@ export class GameEngine {
       }
     }
 
+    if (this.battleEnemy.id === 'archivista') {
+      if (this.battleVictoryOutcome === 'kill') {
+        this.battleEndTrigger = 'dlc2_eclipse_eterno';
+      } else if (this.player.flags.has_sello_archivo) {
+        this.unlockAchievement('dlc2_final_verdadero');
+        this.battleEndTrigger = 'dlc2_pagina_cero';
+      } else {
+        this.battleEndTrigger = 'dlc2_tinta_libre';
+      }
+    }
+
     this.battleTextReveal = 0;
     this.dirtySnap = true;
   }
@@ -1745,6 +1978,7 @@ export class GameEngine {
       return;
     }
     this.battleEnemy = null;
+    this.battleSourceEntityId = null;
     this.hazards = [];
     this.playMode = 'OVERWORLD';
     sound.playTrack(this.currentRoom().track);
@@ -1766,7 +2000,7 @@ export class GameEngine {
     this.battleTurn += 1;
     // Aurelio combines EVERY attack across the entire game + simultaneous combo patterns!
     let pool: DuelAttackKind[] = this.battleEnemy.attacks;
-    if ((this.battleEnemy.id === 'aurelio' || this.battleEnemy.id === 'heraldo_silencio') && (this.battlePhase2Done || this.battleTruePhase)) {
+    if ((this.battleEnemy.id === 'aurelio' || this.battleEnemy.id === 'heraldo_silencio' || this.battleEnemy.id === 'archivista') && (this.battlePhase2Done || this.battleTruePhase)) {
       pool = [
         'combo_cross',
         'combo_storm',
@@ -1786,7 +2020,8 @@ export class GameEngine {
     } else if (this.battleTruePhase) {
       pool = ['combo_cross', 'combo_storm', 'combo_eclipse', 'echo_tempest'];
     }
-    this.attackKind = this.pickRandomAttack(pool);
+    this.attackKind = this.battleTurn === 1 ? (pool[0] ?? this.pickRandomAttack(pool)) : this.pickRandomAttack(pool);
+    this.lastAttackKind = this.attackKind;
 
     this.battlePhase = 'DUEL_DEFEND';
     this.hazards = [];
@@ -2319,6 +2554,376 @@ export class GameEngine {
           }
         }
         break;
+
+      // === 28 UNIQUE SIGNATURE ATTACKS (1 per enemy/boss) ===
+      case 'sig_moth':
+        if (this.attackSpawnAccum >= 0.68) {
+          this.attackSpawnAccum = 0;
+          this.hazards.push(
+            { x: this.bossX - 20, y: FLOOR_Y - 62, vx: -220, vy: 52, w: 15, h: 15, kind: 'orb', damage: dmg, life: 0, maxLife: 3.4, parryable: true },
+            { x: this.bossX - 38, y: FLOOR_Y - 26, vx: -255, vy: -22, w: 15, h: 15, kind: 'orb', damage: dmg, life: 0, maxLife: 3.4, parryable: true }
+          );
+        }
+        break;
+
+      case 'sig_ink_wraith':
+        this.comboSubAccum += dt;
+        if (this.attackSpawnAccum >= 0.56) {
+          this.attackSpawnAccum = 0;
+          this.hazards.push({ x: 95 + Math.random() * 280, y: 12, vx: -40, vy: 280, w: 9, h: 28, kind: 'needle', damage: dmg, life: 0, maxLife: 2.5, parryable: true });
+        }
+        if (this.comboSubAccum >= 1.15) {
+          this.comboSubAccum = 0;
+          this.hazards.push({ x: this.bossX - 22, y: FLOOR_Y - 18, vx: -290, vy: 0, w: 28, h: 18, kind: 'wave', damage: dmg, life: 0, maxLife: 3.0, parryable: true });
+        }
+        break;
+
+      case 'sig_pendulum':
+        if (this.attackSpawnAccum >= 0.62) {
+          this.attackSpawnAccum = 0;
+          const step = Math.floor(this.attackTimer / 0.62) % 2;
+          this.hazards.push({
+            x: this.bossX - 20,
+            y: step === 0 ? FLOOR_Y - 58 : FLOOR_Y - 18,
+            vx: -265,
+            vy: step === 0 ? 18 : -10,
+            w: 22,
+            h: 22,
+            kind: 'gear',
+            damage: dmg,
+            life: 0,
+            maxLife: 3.2,
+            parryable: true,
+          });
+        }
+        break;
+
+      case 'sig_salt_beetle':
+        if (this.attackSpawnAccum >= 0.88) {
+          this.attackSpawnAccum = 0;
+          this.hazards.push(
+            { x: this.bossX - 18, y: FLOOR_Y - 14, vx: -240, vy: -90, w: 20, h: 20, kind: 'gear', damage: dmg, life: 0, maxLife: 3.1, parryable: true },
+            { x: this.bossX - 46, y: FLOOR_Y - 12, vx: -280, vy: 0, w: 20, h: 18, kind: 'shock', damage: dmg, life: 0, maxLife: 3.0, parryable: true }
+          );
+        }
+        break;
+
+      case 'sig_thorn_stalker':
+        if (this.attackSpawnAccum >= 0.52) {
+          this.attackSpawnAccum = 0;
+          const beat = Math.floor(this.attackTimer * 2) % 3;
+          this.hazards.push({
+            x: this.bossX - 20,
+            y: FLOOR_Y - 12,
+            vx: -250 - beat * 45,
+            vy: 0,
+            w: 20 + beat * 4,
+            h: 24 + beat * 5,
+            kind: 'shock',
+            damage: dmg,
+            life: 0,
+            maxLife: 3.0,
+            parryable: beat !== 1,
+          });
+        }
+        break;
+
+      case 'sig_bell_wisp':
+        if (this.attackSpawnAccum >= 0.92) {
+          this.attackSpawnAccum = 0;
+          [-45, 0, 45].forEach((vy) => {
+            this.hazards.push({ x: this.bossX - 24, y: FLOOR_Y - 40, vx: -245, vy, w: 17, h: 17, kind: 'orb', damage: dmg, life: 0, maxLife: 3.4, parryable: true });
+          });
+        }
+        break;
+
+      case 'sig_mora':
+        this.comboSubAccum += dt;
+        if (this.attackSpawnAccum >= 0.85) {
+          this.attackSpawnAccum = 0;
+          this.hazards.push({ x: this.bossX - 24, y: FLOOR_Y - 30, vx: -285, vy: 0, w: 28, h: 26, kind: 'crescent', damage: dmg, life: 0, maxLife: 3.2, parryable: true });
+        }
+        if (this.comboSubAccum >= 0.7) {
+          this.comboSubAccum = 0;
+          this.hazards.push({ x: this.bossX - 30 - Math.random() * 60, y: 26, vx: -155, vy: 185, w: 15, h: 15, kind: 'orb', damage: dmg, life: 0, maxLife: 3.2, parryable: true });
+        }
+        break;
+
+      case 'sig_vesper':
+        this.comboSubAccum += dt;
+        if (this.attackSpawnAccum >= 0.9) {
+          this.attackSpawnAccum = 0;
+          this.hazards.push(
+            { x: this.bossX - 22, y: FLOOR_Y - 58, vx: -315, vy: 0, w: 24, h: 18, kind: 'crescent', damage: dmg, life: 0, maxLife: 2.9, parryable: true },
+            { x: this.bossX - 22, y: FLOOR_Y - 18, vx: -295, vy: 0, w: 24, h: 18, kind: 'wave', damage: dmg, life: 0, maxLife: 2.9, parryable: true }
+          );
+        }
+        if (this.comboSubAccum >= 0.8) {
+          this.comboSubAccum = 0;
+          this.hazards.push({ x: this.knightX + 40, y: 10, vx: -30, vy: 300, w: 9, h: 26, kind: 'needle', damage: dmg, life: 0, maxLife: 2.3, parryable: true });
+        }
+        break;
+
+      case 'sig_chronos':
+        this.comboSubAccum += dt;
+        if (this.attackSpawnAccum >= 1.05) {
+          this.attackSpawnAccum = 0;
+          this.hazards.push(
+            { x: this.bossX - 18, y: FLOOR_Y - 14, vx: -280, vy: 0, w: 26, h: 28, kind: 'shock', damage: dmg, life: 0, maxLife: 3.0, parryable: true },
+            { x: this.bossX - 64, y: FLOOR_Y - 14, vx: -280, vy: 0, w: 22, h: 22, kind: 'shock', damage: dmg, life: 0, maxLife: 3.0, parryable: true }
+          );
+        }
+        if (this.comboSubAccum >= 0.78) {
+          this.comboSubAccum = 0;
+          this.hazards.push({ x: this.bossX - 22, y: FLOOR_Y - 46, vx: -300, vy: 26, w: 22, h: 22, kind: 'gear', damage: dmg, life: 0, maxLife: 3.0, parryable: true });
+        }
+        break;
+
+      case 'sig_umbra':
+        if (this.attackSpawnAccum >= 0.64) {
+          this.attackSpawnAccum = 0;
+          this.hazards.push(
+            { x: this.bossX - 22, y: FLOOR_Y - 64, vx: -325, vy: 62, w: 24, h: 22, kind: 'crescent', damage: dmg, life: 0, maxLife: 2.9, parryable: true },
+            { x: this.bossX - 22, y: FLOOR_Y - 22, vx: -325, vy: -36, w: 18, h: 18, kind: 'orb', damage: dmg, life: 0, maxLife: 2.9, parryable: true }
+          );
+        }
+        break;
+
+      case 'sig_velora':
+        this.comboSubAccum += dt;
+        if (this.attackSpawnAccum >= 0.5) {
+          this.attackSpawnAccum = 0;
+          this.hazards.push({ x: 80 + Math.random() * 320, y: 12, vx: -95, vy: 275, w: 11, h: 24, kind: 'needle', damage: dmg, life: 0, maxLife: 2.4, parryable: true });
+        }
+        if (this.comboSubAccum >= 1.1) {
+          this.comboSubAccum = 0;
+          this.hazards.push({ x: this.bossX - 20, y: FLOOR_Y - 12, vx: -270, vy: 0, w: 28, h: 28, kind: 'shock', damage: dmg, life: 0, maxLife: 3.0, parryable: true });
+        }
+        break;
+
+      case 'sig_aurelio':
+        this.comboSubAccum += dt;
+        if (this.attackSpawnAccum >= 0.92) {
+          this.attackSpawnAccum = 0;
+          this.hazards.push(
+            { x: this.bossX - 22, y: FLOOR_Y - 14, vx: -290, vy: 0, w: 26, h: 28, kind: 'shock', damage: dmg, life: 0, maxLife: 3.0, parryable: true },
+            { x: this.bossX - 24, y: FLOOR_Y - 62, vx: -320, vy: 0, w: 24, h: 22, kind: 'crescent', damage: dmg, life: 0, maxLife: 3.0, parryable: true },
+            { x: this.bossX - 54, y: FLOOR_Y - 26, vx: -300, vy: 0, w: 22, h: 20, kind: 'crescent', damage: dmg, life: 0, maxLife: 3.0, parryable: true }
+          );
+        }
+        if (this.comboSubAccum >= 0.65) {
+          this.comboSubAccum = 0;
+          this.hazards.push({ x: 110 + Math.random() * 280, y: 12, vx: -75, vy: 295, w: 10, h: 28, kind: 'needle', damage: dmg, life: 0, maxLife: 2.4, parryable: true });
+        }
+        break;
+
+      case 'sig_marble_guard':
+        if (this.attackSpawnAccum >= 0.86) {
+          this.attackSpawnAccum = 0;
+          this.hazards.push(
+            { x: this.bossX - 24, y: FLOOR_Y - 16, vx: -255, vy: 0, w: 30, h: 26, kind: 'wave', damage: dmg, life: 0, maxLife: 3.1, parryable: true },
+            { x: this.bossX - 40, y: FLOOR_Y - 46, vx: -285, vy: 45, w: 18, h: 18, kind: 'gear', damage: dmg, life: 0, maxLife: 3.1, parryable: true }
+          );
+        }
+        break;
+
+      case 'sig_dawn_moth':
+        if (this.attackSpawnAccum >= 0.36) {
+          this.attackSpawnAccum = 0;
+          const sy = FLOOR_Y - 42 + Math.sin(this.attackTimer * 5.2) * 26;
+          this.hazards.push({ x: this.bossX - 20, y: sy, vx: -245, vy: -18, w: 15, h: 15, kind: 'orb', damage: dmg, life: 0, maxLife: 3.4, parryable: true });
+        }
+        break;
+
+      case 'sig_silk_drifter':
+        if (this.attackSpawnAccum >= 0.44) {
+          this.attackSpawnAccum = 0;
+          const tier = Math.floor(this.attackTimer * 2.5) % 3;
+          const ys = [FLOOR_Y - 62, FLOOR_Y - 38, FLOOR_Y - 16];
+          this.hazards.push({ x: this.bossX - 22, y: ys[tier], vx: -285, vy: 0, w: 16, h: 16, kind: 'orb', damage: dmg, life: 0, maxLife: 3.2, parryable: true });
+        }
+        break;
+
+      case 'sig_aqueduct_echo':
+        this.comboSubAccum += dt;
+        if (this.attackSpawnAccum >= 0.96) {
+          this.attackSpawnAccum = 0;
+          this.hazards.push(
+            { x: this.bossX - 18, y: FLOOR_Y - 12, vx: -245, vy: 0, w: 22, h: 24, kind: 'shock', damage: dmg, life: 0, maxLife: 3.2, parryable: true },
+            { x: this.bossX - 58, y: FLOOR_Y - 12, vx: -245, vy: 0, w: 22, h: 24, kind: 'shock', damage: dmg, life: 0, maxLife: 3.2, parryable: true }
+          );
+        }
+        if (this.comboSubAccum >= 0.72) {
+          this.comboSubAccum = 0;
+          this.hazards.push({ x: this.bossX - 20, y: FLOOR_Y - 66, vx: -250, vy: 90, w: 16, h: 16, kind: 'orb', damage: dmg, life: 0, maxLife: 3.0, parryable: true });
+        }
+        break;
+
+      case 'sig_ash_knight':
+        if (this.attackSpawnAccum >= 0.84) {
+          this.attackSpawnAccum = 0;
+          this.hazards.push(
+            { x: this.bossX - 22, y: FLOOR_Y - 38, vx: -305, vy: 0, w: 24, h: 22, kind: 'crescent', damage: dmg, life: 0, maxLife: 3.0, parryable: true },
+            { x: this.bossX - 48, y: FLOOR_Y - 14, vx: -290, vy: 0, w: 24, h: 20, kind: 'wave', damage: dmg, life: 0, maxLife: 3.0, parryable: true },
+            { x: this.knightX + 55, y: 12, vx: -60, vy: 295, w: 10, h: 26, kind: 'needle', damage: dmg, life: 0, maxLife: 2.3, parryable: true }
+          );
+        }
+        break;
+
+      case 'sig_cefiro':
+        this.comboSubAccum += dt;
+        if (this.attackSpawnAccum >= 0.34) {
+          this.attackSpawnAccum = 0;
+          this.hazards.push({ x: this.bossX - 18, y: 18 + Math.random() * 55, vx: -345, vy: 115, w: 10, h: 24, kind: 'needle', damage: dmg, life: 0, maxLife: 2.6, parryable: true });
+        }
+        if (this.comboSubAccum >= 1.0) {
+          this.comboSubAccum = 0;
+          this.hazards.push({ x: this.bossX - 24, y: FLOOR_Y - 16, vx: -335, vy: 0, w: 28, h: 24, kind: 'shock', damage: dmg, life: 0, maxLife: 2.9, parryable: true });
+        }
+        break;
+
+      case 'sig_niobe':
+        this.comboSubAccum += dt;
+        if (this.attackSpawnAccum >= 0.45) {
+          this.attackSpawnAccum = 0;
+          this.hazards.push({ x: 85 + Math.random() * 320, y: 10, vx: -45, vy: 255, w: 11, h: 28, kind: 'needle', damage: dmg, life: 0, maxLife: 2.6, parryable: true });
+        }
+        if (this.comboSubAccum >= 0.65) {
+          this.comboSubAccum = 0;
+          const wy = FLOOR_Y - 40 + Math.cos(this.attackTimer * 4.2) * 24;
+          this.hazards.push({ x: this.bossX - 24, y: wy, vx: -255, vy: 0, w: 18, h: 18, kind: 'orb', damage: dmg, life: 0, maxLife: 3.3, parryable: true });
+        }
+        break;
+
+      case 'sig_primordial':
+        this.comboSubAccum += dt;
+        if (this.attackSpawnAccum >= 0.72) {
+          this.attackSpawnAccum = 0;
+          const high = Math.floor(this.attackTimer / 0.72) % 2 === 0;
+          this.hazards.push({ x: this.bossX - 24, y: high ? FLOOR_Y - 60 : FLOOR_Y - 22, vx: -315, vy: 0, w: 28, h: 24, kind: 'crescent', damage: dmg, life: 0, maxLife: 3.0, parryable: true });
+        }
+        if (this.comboSubAccum >= 1.12) {
+          this.comboSubAccum = 0;
+          this.hazards.push({ x: this.bossX - 20, y: FLOOR_Y - 12, vx: -275, vy: 0, w: 34, h: 30, kind: 'shock', damage: dmg, life: 0, maxLife: 3.0, parryable: true });
+        }
+        break;
+
+      case 'sig_heraldo_silencio':
+        this.comboSubAccum += dt;
+        if (this.attackSpawnAccum >= 0.88) {
+          this.attackSpawnAccum = 0;
+          this.hazards.push(
+            { x: this.bossX - 22, y: FLOOR_Y - 14, vx: -295, vy: 0, w: 28, h: 28, kind: 'shock', damage: dmg, life: 0, maxLife: 3.0, parryable: true },
+            { x: this.bossX - 22, y: FLOOR_Y - 66, vx: -325, vy: 48, w: 24, h: 22, kind: 'crescent', damage: dmg, life: 0, maxLife: 3.0, parryable: true },
+            { x: this.bossX - 22, y: FLOOR_Y - 20, vx: -325, vy: -42, w: 24, h: 22, kind: 'crescent', damage: dmg, life: 0, maxLife: 3.0, parryable: true }
+          );
+        }
+        if (this.comboSubAccum >= 0.56) {
+          this.comboSubAccum = 0;
+          this.hazards.push({ x: this.bossX - 24, y: FLOOR_Y - 40, vx: -285, vy: (Math.random() - 0.5) * 70, w: 17, h: 17, kind: 'orb', damage: dmg, life: 0, maxLife: 3.2, parryable: true });
+        }
+        break;
+
+      case 'sig_ink_hound':
+        if (this.attackSpawnAccum >= 0.72) {
+          this.attackSpawnAccum = 0;
+          this.hazards.push(
+            { x: this.bossX - 18, y: FLOOR_Y - 22, vx: -320, vy: -55, w: 18, h: 18, kind: 'orb', damage: dmg, life: 0, maxLife: 2.9, parryable: true },
+            { x: this.bossX - 52, y: FLOOR_Y - 18, vx: -320, vy: 0, w: 18, h: 16, kind: 'wave', damage: dmg, life: 0, maxLife: 2.9, parryable: true }
+          );
+        }
+        break;
+
+      case 'sig_page_wisp':
+        if (this.attackSpawnAccum >= 0.86) {
+          this.attackSpawnAccum = 0;
+          [0, 1, 2].forEach((i) => {
+            this.hazards.push({
+              x: this.bossX - 20 - i * 26,
+              y: FLOOR_Y - 58 + i * 20,
+              vx: -235 - i * 18,
+              vy: Math.sin(this.attackTimer + i) * 32,
+              w: 16,
+              h: 16,
+              kind: 'orb',
+              damage: dmg,
+              life: 0,
+              maxLife: 3.4,
+              parryable: true,
+            });
+          });
+        }
+        break;
+
+      case 'sig_mirror_shade':
+        if (this.attackSpawnAccum >= 0.78) {
+          this.attackSpawnAccum = 0;
+          this.hazards.push(
+            { x: this.bossX - 24, y: FLOOR_Y - 72, vx: -275, vy: 60, w: 17, h: 17, kind: 'orb', damage: dmg, life: 0, maxLife: 3.1, parryable: true },
+            { x: this.bossX - 24, y: FLOOR_Y - 12, vx: -275, vy: -52, w: 17, h: 17, kind: 'orb', damage: dmg, life: 0, maxLife: 3.1, parryable: true }
+          );
+        }
+        break;
+
+      case 'sig_quill_knight':
+        this.comboSubAccum += dt;
+        if (this.attackSpawnAccum >= 0.8) {
+          this.attackSpawnAccum = 0;
+          this.hazards.push({ x: this.bossX - 24, y: FLOOR_Y - 26, vx: -315, vy: 0, w: 28, h: 24, kind: 'crescent', damage: dmg, life: 0, maxLife: 3.0, parryable: true });
+        }
+        if (this.comboSubAccum >= 0.62) {
+          this.comboSubAccum = 0;
+          this.hazards.push({ x: this.knightX + 65, y: 12, vx: -85, vy: 300, w: 10, h: 28, kind: 'needle', damage: dmg, life: 0, maxLife: 2.3, parryable: true });
+        }
+        break;
+
+      case 'sig_velox':
+        if (this.attackSpawnAccum >= 0.36) {
+          this.attackSpawnAccum = 0;
+          const hi = Math.floor(this.attackTimer * 3) % 2 === 0;
+          this.hazards.push({
+            x: this.bossX - 22,
+            y: hi ? FLOOR_Y - 58 : FLOOR_Y - 18,
+            vx: -365,
+            vy: 0,
+            w: 22,
+            h: 16,
+            kind: 'crescent',
+            damage: dmg,
+            life: 0,
+            maxLife: 2.7,
+            parryable: true,
+          });
+        }
+        break;
+
+      case 'sig_astrea':
+        this.comboSubAccum += dt;
+        if (this.attackSpawnAccum >= 0.38) {
+          this.attackSpawnAccum = 0;
+          const sy = FLOOR_Y - 40 + Math.cos(this.attackTimer * 4.8) * 28;
+          this.hazards.push({ x: this.bossX - 22, y: sy, vx: -265, vy: 0, w: 16, h: 16, kind: 'orb', damage: dmg, life: 0, maxLife: 3.4, parryable: true });
+        }
+        if (this.comboSubAccum >= 1.15) {
+          this.comboSubAccum = 0;
+          this.hazards.push({ x: this.bossX - 20, y: FLOOR_Y - 12, vx: -275, vy: 0, w: 26, h: 26, kind: 'shock', damage: dmg, life: 0, maxLife: 3.1, parryable: true });
+        }
+        break;
+
+      case 'sig_archivista':
+        this.comboSubAccum += dt;
+        if (this.attackSpawnAccum >= 0.85) {
+          this.attackSpawnAccum = 0;
+          this.hazards.push(
+            { x: this.bossX - 24, y: FLOOR_Y - 62, vx: -315, vy: 0, w: 26, h: 22, kind: 'crescent', damage: dmg, life: 0, maxLife: 3.0, parryable: true },
+            { x: this.bossX - 24, y: FLOOR_Y - 16, vx: -285, vy: 0, w: 28, h: 26, kind: 'shock', damage: dmg, life: 0, maxLife: 3.0, parryable: true }
+          );
+        }
+        if (this.comboSubAccum >= 0.42) {
+          this.comboSubAccum = 0;
+          this.hazards.push({ x: 95 + Math.random() * 310, y: 12, vx: -95, vy: 285, w: 10, h: 26, kind: 'needle', damage: dmg, life: 0, maxLife: 2.5, parryable: true });
+        }
+        break;
     }
   }
 
@@ -2396,6 +3001,7 @@ export class GameEngine {
       if (this.fadeAlpha >= 1 && this.pendingTransition) {
         const tr = this.pendingTransition;
         this.pendingTransition = null;
+        this.prevRoomId = this.player.roomId;
         this.player.roomId = tr.toRoom;
         if (!this.player.visitedRooms.includes(tr.toRoom)) {
           this.player.visitedRooms.push(tr.toRoom);
@@ -2491,6 +3097,22 @@ export class GameEngine {
           this.player.y >= door.y - 0.1 &&
           this.player.y <= door.y + door.h + 0.1
         ) {
+          const blockingEnemy = this.getBlockingDlcEnemy(room);
+          const isBacktrackDoor =
+            (this.prevRoomId !== null && door.toRoom === this.prevRoomId) ||
+            (this.prevRoomId === null && this.player.visitedRooms.includes(door.toRoom));
+          if (blockingEnemy && !isBacktrackDoor) {
+            if (this.lockedToastCooldown <= 0) {
+              this.lockedToastCooldown = 1.6;
+              sound.sfxBack();
+              this.pushToast(
+                'Sala sellada',
+                `Derrota o libera a ${blockingEnemy.label ?? 'el enemigo'} para avanzar`,
+                'save'
+              );
+            }
+            continue;
+          }
           if (door.requiredFlag && !this.player.flags[door.requiredFlag]) {
             if (this.lockedToastCooldown <= 0) {
               this.lockedToastCooldown = 1.6;
@@ -2888,9 +3510,13 @@ export class GameEngine {
       }
     }
 
+    const enemyLocked = this.getBlockingDlcEnemy(room) !== null;
     for (const door of room.doors) {
       const hidden = door.visibleIf && !door.visibleIf(this.player.flags);
-      const locked = door.requiredFlag && !this.player.flags[door.requiredFlag];
+      const isBacktrackDoor =
+        (this.prevRoomId !== null && door.toRoom === this.prevRoomId) ||
+        (this.prevRoomId === null && this.player.visitedRooms.includes(door.toRoom));
+      const locked = (enemyLocked && !isBacktrackDoor) || (door.requiredFlag && !this.player.flags[door.requiredFlag]);
       if (hidden || locked) {
         const dx = door.x * TILE;
         const dy = door.y * TILE;
@@ -3199,11 +3825,13 @@ export class GameEngine {
       flags: { ...this.player.flags },
       journalCount: this.meta.journal.length,
       journalTotal: JOURNAL_ENTRIES.length,
-      defeatedBosses: ['mora', 'vesper', 'chronos', 'umbra', 'velora', 'aurelio', 'cefiro', 'niobe', 'primordial', 'heraldo_silencio'].filter((b) => this.player.flags[`${b}_killed`]),
-      sparedBosses: ['mora', 'vesper', 'chronos', 'umbra', 'velora', 'aurelio', 'cefiro', 'niobe', 'primordial', 'heraldo_silencio'].filter((b) => this.player.flags[`${b}_spared`]),
+      defeatedBosses: ['mora', 'vesper', 'chronos', 'umbra', 'velora', 'aurelio', 'cefiro', 'niobe', 'primordial', 'heraldo_silencio', 'velox', 'astrea', 'archivista'].filter((b) => this.player.flags[`${b}_killed`]),
+      sparedBosses: ['mora', 'vesper', 'chronos', 'umbra', 'velora', 'aurelio', 'cefiro', 'niobe', 'primordial', 'heraldo_silencio', 'velox', 'astrea', 'archivista'].filter((b) => this.player.flags[`${b}_spared`]),
       hasSave: hasSavedGame(),
       hasDlcSave: hasSavedGameFor('dlc'),
       dlcUnlocked: this.meta.endings.length >= 1,
+      hasDlc2Save: hasSavedGameFor('dlc2'),
+      dlc2Unlocked: this.meta.endings.length >= 2,
       campaign: this.campaign,
       muted: sound.isMuted(),
       dialogue:

@@ -10,7 +10,7 @@ export type AppScreen =
   | 'MAP'
   | 'TUTORIAL';
 
-export type CampaignId = 'base' | 'dlc';
+export type CampaignId = 'base' | 'dlc' | 'dlc2';
 
 export type PlayMode = 'OVERWORLD' | 'DIALOGUE' | 'BATTLE' | 'TRANSITION';
 
@@ -42,7 +42,32 @@ export type TrackId =
   | 'dlc_grove'
   | 'dlc_aqueduct'
   | 'dlc_boss_secret'
-  | 'dlc_boss_final';
+  | 'dlc_boss_final'
+  | 'enemy_moth'
+  | 'enemy_ink_wraith'
+  | 'enemy_pendulum'
+  | 'enemy_salt_beetle'
+  | 'enemy_thorn_stalker'
+  | 'enemy_bell_wisp'
+  | 'enemy_marble_guard'
+  | 'enemy_dawn_moth'
+  | 'enemy_silk_drifter'
+  | 'enemy_aqueduct_echo'
+  | 'enemy_ash_knight'
+  | 'boss_cefiro'
+  | 'boss_niobe'
+  | 'boss_primordial'
+  | 'boss_heraldo'
+  | 'dlc2_catacombs'
+  | 'dlc2_observatory'
+  | 'dlc2_library'
+  | 'enemy_ink_hound'
+  | 'enemy_page_wisp'
+  | 'enemy_mirror_shade'
+  | 'enemy_quill_knight'
+  | 'boss_velox'
+  | 'boss_astrea'
+  | 'boss_archivista';
 
 export type VoiceId =
   | 'narrator'
@@ -71,7 +96,13 @@ export type VoiceId =
   | 'cefiro'
   | 'niobe'
   | 'primordial'
-  | 'heraldo';
+  | 'heraldo'
+  | 'vega'
+  | 'velox'
+  | 'astrea'
+  | 'archivista'
+  | 'caligrafo'
+  | 'musa';
 
 export interface ItemDef {
   id: string;
@@ -102,7 +133,10 @@ export type EndingId =
   | 'juramento_olvidado'
   | 'dlc_vigilia'
   | 'dlc_amanecer'
-  | 'dlc_silencio_eterno';
+  | 'dlc_silencio_eterno'
+  | 'dlc2_tinta_libre'
+  | 'dlc2_eclipse_eterno'
+  | 'dlc2_pagina_cero';
 
 export interface EndingDef {
   id: EndingId;
@@ -203,7 +237,19 @@ export type TileKind =
   | 10
   | 11;
 
-export type ZoneId = 'ruins' | 'forest' | 'salt' | 'clock' | 'sanctuary' | 'citadel' | 'grove' | 'aqueduct' | 'spire';
+export type ZoneId =
+  | 'ruins'
+  | 'forest'
+  | 'salt'
+  | 'clock'
+  | 'sanctuary'
+  | 'citadel'
+  | 'grove'
+  | 'aqueduct'
+  | 'spire'
+  | 'catacombs'
+  | 'observatory'
+  | 'library';
 
 export interface WorldEntity {
   id: string;
@@ -234,7 +280,10 @@ export interface WorldEntity {
     | 'dlc_puz_citadel'
     | 'dlc_puz_grove'
     | 'dlc_puz_aqueduct'
-    | 'dlc_puz_spire';
+    | 'dlc_puz_spire'
+    | 'dlc2_puz_catacombs'
+    | 'dlc2_puz_observatory'
+    | 'dlc2_puz_library';
   switchStep?: number;
   litFlag?: string;
 }
@@ -275,7 +324,7 @@ export interface RoomDef {
   isSecret?: boolean;
   isBossRoom?: boolean;
   hasPuzzle?: boolean;
-  floorPattern?: 'ruins' | 'forest' | 'salt' | 'clock' | 'sanctuary' | 'citadel' | 'grove' | 'aqueduct' | 'spire';
+  floorPattern?: 'ruins' | 'forest' | 'salt' | 'clock' | 'sanctuary' | 'citadel' | 'grove' | 'aqueduct' | 'spire' | 'catacombs' | 'observatory' | 'library';
   lightRadius?: number;
 }
 
@@ -312,7 +361,35 @@ export type DuelAttackKind =
   | 'echo_tempest'
   | 'combo_cross'
   | 'combo_storm'
-  | 'combo_eclipse';
+  | 'combo_eclipse'
+  | 'sig_moth'
+  | 'sig_ink_wraith'
+  | 'sig_pendulum'
+  | 'sig_salt_beetle'
+  | 'sig_thorn_stalker'
+  | 'sig_bell_wisp'
+  | 'sig_mora'
+  | 'sig_vesper'
+  | 'sig_chronos'
+  | 'sig_umbra'
+  | 'sig_velora'
+  | 'sig_aurelio'
+  | 'sig_marble_guard'
+  | 'sig_dawn_moth'
+  | 'sig_silk_drifter'
+  | 'sig_aqueduct_echo'
+  | 'sig_ash_knight'
+  | 'sig_cefiro'
+  | 'sig_niobe'
+  | 'sig_primordial'
+  | 'sig_heraldo_silencio'
+  | 'sig_ink_hound'
+  | 'sig_page_wisp'
+  | 'sig_mirror_shade'
+  | 'sig_quill_knight'
+  | 'sig_velox'
+  | 'sig_astrea'
+  | 'sig_archivista';
 
 export interface ActOption {
   id: string;
@@ -431,6 +508,8 @@ export interface EngineSnapshot {
   hasSave: boolean;
   hasDlcSave: boolean;
   dlcUnlocked: boolean;
+  hasDlc2Save: boolean;
+  dlc2Unlocked: boolean;
   campaign: CampaignId;
   muted: boolean;
   dialogue: DialogueUISnapshot | null;
