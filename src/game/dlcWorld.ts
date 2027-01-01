@@ -680,9 +680,9 @@ export const DLC_ROOMS: Record<string, RoomDef> = {
     }),
     entities: [
       { id: 'dlc_puz_s_hint', kind: 'prop', sprite: 'mirror', x: 7.5, y: 2.2, solid: true, label: 'Reloj antiguo', dialogueId: 'dlc_puz_spire_hint', glow: true },
-      { id: 'dlc_puz_s_1', kind: 'puzzle_switch', sprite: 'rune_off', x: 4.5, y: 5.8, solid: true, label: 'Campanada I', puzzleId: 'dlc_puz_spire', switchStep: 1, litFlag: 'puz_ds_1' },
-      { id: 'dlc_puz_s_2', kind: 'puzzle_switch', sprite: 'rune_off', x: 10.5, y: 5.8, solid: true, label: 'Campanada II', puzzleId: 'dlc_puz_spire', switchStep: 2, litFlag: 'puz_ds_2' },
-      { id: 'dlc_puz_s_3', kind: 'puzzle_switch', sprite: 'rune_off', x: 7.5, y: 4.0, solid: true, label: 'Campanada III', puzzleId: 'dlc_puz_spire', switchStep: 3, litFlag: 'puz_ds_3' },
+      { id: 'dlc_puz_s_1', kind: 'puzzle_switch', sprite: 'rune_off', x: 4.5, y: 5.8, solid: true, label: 'Campana Oeste', puzzleId: 'dlc_puz_spire', switchStep: 1, litFlag: 'puz_ds_1' },
+      { id: 'dlc_puz_s_2', kind: 'puzzle_switch', sprite: 'rune_off', x: 10.5, y: 5.8, solid: true, label: 'Campana Este', puzzleId: 'dlc_puz_spire', switchStep: 2, litFlag: 'puz_ds_2' },
+      { id: 'dlc_puz_s_3', kind: 'puzzle_switch', sprite: 'rune_off', x: 7.5, y: 4.0, solid: true, label: 'Campana Norte', puzzleId: 'dlc_puz_spire', switchStep: 3, litFlag: 'puz_ds_3' },
     ],
     doors: [
       { x: 0, y: 4, w: 1, h: 3, toRoom: 'dlc_spire_base', toX: 14.4, toY: 5.5, toDir: 'left' },

@@ -224,6 +224,7 @@ export class GameEngine {
   private meta: MetaProgress = loadMeta();
   private battleSourceEntityId: string | null = null;
   private prevRoomId: string | null = null;
+  private inputSuspended = false;
 
   // Overworld state
   private held = new Set<string>();
@@ -391,7 +392,13 @@ export class GameEngine {
     this.held.clear();
   };
 
+  public setInputSuspended(suspended: boolean): void {
+    this.inputSuspended = suspended;
+    if (suspended) this.held.clear();
+  }
+
   private handleKeyDown = (e: KeyboardEvent): void => {
+    if (this.inputSuspended) return;
     const k = e.key.toLowerCase();
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
       e.preventDefault();
@@ -728,7 +735,7 @@ export class GameEngine {
         eco: Math.max(1, save.player.eco ?? 1),
         parries: typeof save.player.parries === 'number' ? save.player.parries : 0,
         keys: Array.isArray(save.player.keys) ? save.player.keys : [],
-        weapon: save.player.weapon ?? null,
+        weapon: save.player.weapon ?? baseInit.weapon,
         armor: save.player.armor ?? null,
         visitedRooms: Array.isArray(save.player.visitedRooms) && save.player.visitedRooms.length > 0
           ? save.player.visitedRooms
@@ -885,7 +892,7 @@ export class GameEngine {
       const choice = node.choices[this.dialogueChoiceIdx] ?? node.choices[0];
       sound.sfxSelect();
       if (choice.effect) {
-        const stop = this.applyEffect(choice.effect);
+        const stop = this.applyEffect(choice.effect, `${node.id}_c${this.dialogueChoiceIdx}`);
         if (stop) return;
       }
       if (choice.nextId) this.startDialogue(choice.nextId);
@@ -895,7 +902,7 @@ export class GameEngine {
 
     sound.sfxMove();
     if (node.effect) {
-      const stop = this.applyEffect(node.effect);
+      const stop = this.applyEffect(node.effect, node.id);
       if (stop) return;
     }
 
@@ -1093,12 +1100,17 @@ export class GameEngine {
     this.dirtySnap = true;
   }
 
-  private applyEffect(effect: DialogueEffect): boolean {
+  private applyEffect(effect: DialogueEffect, sourceKey?: string): boolean {
     switch (effect.type) {
       case 'SET_FLAG':
         this.player.flags[effect.flag] = effect.value ?? true;
         return false;
       case 'GIVE_ITEM': {
+        if (sourceKey) {
+          const guardFlag = `gave_${sourceKey}_${effect.itemId}`;
+          if (this.player.flags[guardFlag]) return false;
+          this.player.flags[guardFlag] = true;
+        }
         this.giveItem(effect.itemId);
         return false;
       }
@@ -1342,6 +1354,9 @@ export class GameEngine {
   }
 
   private isEntityVisible(ent: WorldEntity): boolean {
+    if (ent.kind === 'chest' && ent.interactOnceFlag && this.player.flags[ent.interactOnceFlag]) {
+      return false;
+    }
     return !ent.visibleIf || ent.visibleIf(this.player.flags);
   }
 
@@ -1409,12 +1424,22 @@ export class GameEngine {
         dlgId = pickTiloDialogue(this.player.flags);
       } else if (ent.id === 'nube_npc') {
         this.discoverJournal('nube');
+        if (this.player.flags.pet_nube || this.player.flags.gave_nube_pet_caramelo_eco) {
+          dlgId = 'nube_after';
+        }
       } else if (ent.id === 'campana_npc') {
         this.discoverJournal('campana');
       } else if (ent.id === 'kairo_npc') {
         this.discoverJournal('kairo');
+        if (this.player.flags.gave_kairo_meet_c1_elixir_lunar || this.player.flags.gave_kairo_story_pan_sombra) {
+          dlgId = 'kairo_after';
+        }
       } else if (ent.id === 'bruma_npc') {
         this.discoverJournal('bruma');
+        if (this.player.flags.met_bruma || this.player.flags.gave_bruma_meet_2_flor_ceniza) {
+          dlgId = 'bruma_after';
+        }
+        this.player.flags.met_bruma = true;
       } else if (ent.id === 'soren_npc') {
         this.discoverJournal('soren');
       } else if (ent.id === 'olivia_npc') {
@@ -1425,13 +1450,20 @@ export class GameEngine {
         this.discoverJournal('echo');
       } else if (ent.id === 'reina_alba_npc') {
         this.discoverJournal('reina_alba');
-        if (this.player.flags.met_reina_alba) dlgId = 'dlc_reina_after';
+        if (this.player.flags.met_reina_alba || this.player.flags.gave_dlc_reina_2_elixir_alba) {
+          dlgId = 'dlc_reina_after';
+        }
+        this.player.flags.met_reina_alba = true;
       } else if (ent.id === 'corvo_npc') {
         this.discoverJournal('corvo');
       } else if (ent.id === 'nacar_npc') {
         this.discoverJournal('nacar');
       } else if (ent.id === 'iris_npc') {
         this.discoverJournal('iris');
+        if (this.player.flags.met_iris || this.player.flags.gave_dlc_iris_2_aguja_alba) {
+          dlgId = 'dlc_iris_after';
+        }
+        this.player.flags.met_iris = true;
       } else if (ent.id === 'belen_npc') {
         this.discoverJournal('belen');
       } else if (ent.id === 'vega_npc') {

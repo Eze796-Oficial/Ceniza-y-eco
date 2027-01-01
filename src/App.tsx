@@ -12,8 +12,10 @@ import {
   Lock,
   ChevronDown,
   ChevronUp,
+  Music,
   Map as MapIcon,
 } from 'lucide-react';
+import { MusicPlayerModal } from './components/MusicPlayerModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { WorldMapModal } from './components/WorldMapModal';
 import { DLC_ROOMS } from './game/dlcWorld';
@@ -179,6 +181,25 @@ export default function App() {
   const [journalTab, setJournalTab] = useState<'friend' | 'enemy'>('friend');
   const [tutorialStep, setTutorialStep] = useState(0);
   const [dlcTableOpen, setDlcTableOpen] = useState(false);
+  const [musicOpen, setMusicOpen] = useState(false);
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(pointer: coarse)');
+    const update = () => {
+      if (mq.matches) setIsTouchDevice(true);
+    };
+    update();
+    mq.addEventListener('change', update);
+    const onFirstTouch = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') setIsTouchDevice(true);
+    };
+    window.addEventListener('pointerdown', onFirstTouch, { passive: true });
+    return () => {
+      mq.removeEventListener('change', update);
+      window.removeEventListener('pointerdown', onFirstTouch);
+    };
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -192,6 +213,10 @@ export default function App() {
       engineRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    engineRef.current?.setInputSuspended(musicOpen);
+  }, [musicOpen]);
 
   const eng = engineRef.current;
   const appScreen = snap?.appScreen ?? 'TITLE';
@@ -343,6 +368,15 @@ export default function App() {
             </button>
             <button
               type="button"
+              onClick={() => setMusicOpen(true)}
+              aria-label="Música"
+              title="Música del juego"
+              className="pixel-btn w-9 h-9 flex items-center justify-center cursor-pointer"
+            >
+              <Music className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
               onClick={() => eng?.toggleMute()}
               aria-label={snap.muted ? 'Activar audio' : 'Silenciar audio'}
               title="Audio (V)"
@@ -378,6 +412,15 @@ export default function App() {
               className="pixel-btn w-10 h-10 flex items-center justify-center cursor-pointer"
             >
               <HelpCircle className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setMusicOpen(true)}
+              aria-label="Música"
+              title="Música del juego"
+              className="pixel-btn w-10 h-10 flex items-center justify-center cursor-pointer"
+            >
+              <Music className="w-4 h-4" />
             </button>
             <button
               type="button"
@@ -908,78 +951,100 @@ export default function App() {
         </div>
       )}
 
-      {/* ===== MOBILE TOUCH CONTROLS ===== */}
-      {isPlaying && !isDialogue && (
-        <div className="fixed bottom-24 left-3 right-3 z-20 flex md:hidden justify-between items-end pointer-events-none">
-          <div className="grid grid-cols-3 gap-1 pointer-events-auto opacity-75">
+      {/* ===== MOBILE TOUCH CONTROLS (phones & tablets, portrait or landscape) ===== */}
+      {isTouchDevice && isPlaying && !isDialogue && (!isBattle || snap?.battle?.phase === 'DUEL_DEFEND' || snap?.battle?.phase === 'STRIKE_COMBO') && (
+        <div className="fixed bottom-24 left-3 right-3 z-20 flex justify-between items-end pointer-events-none select-none">
+          {(!isBattle || snap?.battle?.phase === 'DUEL_DEFEND') ? (
+            <div className="grid grid-cols-3 gap-1 pointer-events-auto opacity-75">
+              <div />
+              <button
+                type="button"
+                aria-label="Arriba"
+                onPointerDown={(e) => { e.preventDefault(); eng?.setTouchKey('arrowup', true); }}
+                onPointerUp={() => eng?.setTouchKey('arrowup', false)}
+                onPointerLeave={() => eng?.setTouchKey('arrowup', false)}
+                onPointerCancel={() => eng?.setTouchKey('arrowup', false)}
+                className="pixel-btn w-11 h-11 font-pixel-title text-[10px] touch-none select-none"
+              >
+                ▲
+              </button>
+              <div />
+              <button
+                type="button"
+                aria-label="Izquierda"
+                onPointerDown={(e) => { e.preventDefault(); eng?.setTouchKey('arrowleft', true); }}
+                onPointerUp={() => eng?.setTouchKey('arrowleft', false)}
+                onPointerLeave={() => eng?.setTouchKey('arrowleft', false)}
+                onPointerCancel={() => eng?.setTouchKey('arrowleft', false)}
+                className="pixel-btn w-11 h-11 font-pixel-title text-[10px] touch-none select-none"
+              >
+                ◄
+              </button>
+              <button
+                type="button"
+                aria-label="Abajo"
+                onPointerDown={(e) => { e.preventDefault(); eng?.setTouchKey('arrowdown', true); }}
+                onPointerUp={() => eng?.setTouchKey('arrowdown', false)}
+                onPointerLeave={() => eng?.setTouchKey('arrowdown', false)}
+                onPointerCancel={() => eng?.setTouchKey('arrowdown', false)}
+                className="pixel-btn w-11 h-11 font-pixel-title text-[10px] touch-none select-none"
+              >
+                ▼
+              </button>
+              <button
+                type="button"
+                aria-label="Derecha"
+                onPointerDown={(e) => { e.preventDefault(); eng?.setTouchKey('arrowright', true); }}
+                onPointerUp={() => eng?.setTouchKey('arrowright', false)}
+                onPointerLeave={() => eng?.setTouchKey('arrowright', false)}
+                onPointerCancel={() => eng?.setTouchKey('arrowright', false)}
+                className="pixel-btn w-11 h-11 font-pixel-title text-[10px] touch-none select-none"
+              >
+                ►
+              </button>
+            </div>
+          ) : (
             <div />
-            <button
-              type="button"
-              onPointerDown={() => eng?.setTouchKey('arrowup', true)}
-              onPointerUp={() => eng?.setTouchKey('arrowup', false)}
-              onPointerLeave={() => eng?.setTouchKey('arrowup', false)}
-              className="pixel-btn w-11 h-11 font-pixel-title text-[10px]"
-            >
-              ▲
-            </button>
-            <div />
-            <button
-              type="button"
-              onPointerDown={() => eng?.setTouchKey('arrowleft', true)}
-              onPointerUp={() => eng?.setTouchKey('arrowleft', false)}
-              onPointerLeave={() => eng?.setTouchKey('arrowleft', false)}
-              className="pixel-btn w-11 h-11 font-pixel-title text-[10px]"
-            >
-              ◄
-            </button>
-            <button
-              type="button"
-              onPointerDown={() => eng?.setTouchKey('arrowdown', true)}
-              onPointerUp={() => eng?.setTouchKey('arrowdown', false)}
-              onPointerLeave={() => eng?.setTouchKey('arrowdown', false)}
-              className="pixel-btn w-11 h-11 font-pixel-title text-[10px]"
-            >
-              ▼
-            </button>
-            <button
-              type="button"
-              onPointerDown={() => eng?.setTouchKey('arrowright', true)}
-              onPointerUp={() => eng?.setTouchKey('arrowright', false)}
-              onPointerLeave={() => eng?.setTouchKey('arrowright', false)}
-              className="pixel-btn w-11 h-11 font-pixel-title text-[10px]"
-            >
-              ►
-            </button>
-          </div>
+          )}
           {!isBattle ? (
             <button
               type="button"
-              onClick={() => eng?.touchInteract()}
-              className="pixel-btn w-14 h-14 font-pixel-title text-[11px] pointer-events-auto opacity-80"
+              aria-label="Interactuar"
+              onPointerDown={(e) => { e.preventDefault(); eng?.touchInteract(); }}
+              className="pixel-btn w-14 h-14 font-pixel-title text-[11px] pointer-events-auto opacity-80 touch-none select-none"
             >
               Z
+            </button>
+          ) : snap?.battle?.phase === 'STRIKE_COMBO' ? (
+            <button
+              type="button"
+              aria-label="Golpear"
+              onPointerDown={(e) => { e.preventDefault(); eng?.touchInteract(); }}
+              className="pixel-btn px-4 h-14 font-pixel-title text-[10px] pointer-events-auto opacity-85 touch-none select-none"
+            >
+              GOLPE
             </button>
           ) : (
             snap?.battle?.phase === 'DUEL_DEFEND' && (
               <div className="flex gap-2 pointer-events-auto opacity-85">
                 <button
                   type="button"
-                  onClick={() => eng?.touchDash()}
-                  className="pixel-btn px-3 h-12 font-pixel-title text-[8px]"
+                  onPointerDown={(e) => { e.preventDefault(); eng?.touchDash(); }}
+                  className="pixel-btn px-3 h-12 font-pixel-title text-[8px] touch-none select-none"
                 >
                   DASH
                 </button>
                 <button
                   type="button"
-                  onClick={() => eng?.touchJump()}
-                  className="pixel-btn px-3 h-12 font-pixel-title text-[8px]"
+                  onPointerDown={(e) => { e.preventDefault(); eng?.touchJump(); }}
+                  className="pixel-btn px-3 h-12 font-pixel-title text-[8px] touch-none select-none"
                 >
                   SALTO
                 </button>
                 <button
                   type="button"
-                  onClick={() => eng?.touchInteract()}
-                  className="pixel-btn px-3 h-12 font-pixel-title text-[8px]"
+                  onPointerDown={(e) => { e.preventDefault(); eng?.touchInteract(); }}
+                  className="pixel-btn px-3 h-12 font-pixel-title text-[8px] touch-none select-none"
                 >
                   PARRY
                 </button>
@@ -1369,6 +1434,17 @@ export default function App() {
           visitedRooms={snap.visitedRooms}
           flags={snap.flags}
           onClose={() => eng?.closeModal()}
+        />
+      )}
+
+      {/* ===== MUSIC PLAYER / SOUNDTRACK TAB ===== */}
+      {musicOpen && snap && (
+        <MusicPlayerModal
+          muted={snap.muted}
+          onUnmute={() => {
+            if (snap.muted) eng?.toggleMute();
+          }}
+          onClose={() => setMusicOpen(false)}
         />
       )}
     </div>

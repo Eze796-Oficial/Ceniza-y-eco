@@ -674,6 +674,12 @@ export const DLC_DIALOGUES: Record<string, DialogueNode> = {
     text: 'Lleva esta Aguja del Alba. Si alguna vez hallas la Sombra Primordial bajo la Torre… úsala para tejer su memoria.',
     effect: { type: 'GIVE_ITEM', itemId: 'aguja_alba' },
   },
+  dlc_iris_after: {
+    id: 'dlc_iris_after',
+    speaker: 'TEJEDORA IRIS',
+    voice: 'iris',
+    text: 'La Aguja del Alba ya canta en tus manos. Si desciendes bajo la Torre, teje con piedad.',
+  },
   dlc_belen: {
     id: 'dlc_belen',
     speaker: 'CRONISTA BELÉN',

@@ -447,6 +447,18 @@ export const DIALOGUES: Record<string, DialogueNode> = {
     voice: 'tilo',
     text: 'Víspera avisa sus tajos con un destello redondo: pulsa Z/Clic justo antes de que golpee para hacer PARRY, o salta con Arriba.',
   },
+  tilo_after: {
+    id: 'tilo_after',
+    speaker: 'Tilo',
+    voice: 'tilo',
+    text: 'Sigue el sendero con calma. Si ves la grieta del oeste, recuerda echar un vistazo al pozo.',
+  },
+  tilo_after_cold: {
+    id: 'tilo_after_cold',
+    speaker: 'Tilo',
+    voice: 'tilo',
+    text: '...Ya te di lo que llevaba encima. Sigue tu camino.',
+  },
 
   nube_meet: {
     id: 'nube_meet',
@@ -470,6 +482,12 @@ export const DIALOGUES: Record<string, DialogueNode> = {
     speaker: 'Nube',
     voice: 'nube',
     text: 'Vuelve a acurrucarse entre las hojas blancas.',
+  },
+  nube_after: {
+    id: 'nube_after',
+    speaker: 'Nube',
+    voice: 'nube',
+    text: 'Nube ronronea con un leve crujido de papel doblado y vuelve a dormir junto a ti.',
   },
 
   secret_well: {
@@ -560,6 +578,12 @@ export const DIALOGUES: Record<string, DialogueNode> = {
     speaker: 'Kairo',
     voice: 'kairo',
     text: 'Acepta este Elixir de Savia. Que tu máscara no se rompa en la última bóveda.',
+  },
+  kairo_after: {
+    id: 'kairo_after',
+    speaker: 'Kairo',
+    voice: 'kairo',
+    text: 'CRRR... Que mis reservas te acompañen. Recuerda saltar sobre las ondas bajas de Cronos.',
   },
 
   secret_minute_zero: {
@@ -871,6 +895,12 @@ export const DIALOGUES: Record<string, DialogueNode> = {
     text: 'Si logras encender las tres runas del Taller en orden, su cámara se abrirá. Toma esta flor antes de entrar.',
     effect: { type: 'GIVE_ITEM', itemId: 'flor_ceniza' },
   },
+  bruma_after: {
+    id: 'bruma_after',
+    speaker: 'Bruma',
+    voice: 'bruma',
+    text: 'Enciende las tres runas del Taller en orden: I (Sur) → II (Oeste) → III (Este). ¡Cuídate allí adentro!',
+  },
   umbra_intro: {
     id: 'umbra_intro',
     speaker: 'Umbra',
@@ -1001,6 +1031,10 @@ export const DIALOGUES: Record<string, DialogueNode> = {
 };
 
 export function pickTiloDialogue(flags: PersistentFlags): string {
+  const alreadyGifted = Boolean(flags.gave_tilo_offer_c0_te_corteza || flags.gave_tilo_offer_cold_pan_sombra);
+  if (alreadyGifted) {
+    return flags.mora_killed ? 'tilo_after_cold' : 'tilo_after';
+  }
   if (flags.mora_killed) return 'tilo_meet_killed';
   if (flags.mora_spared) return 'tilo_meet_spared';
   return 'tilo_meet_default';

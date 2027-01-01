@@ -158,8 +158,8 @@ export const ROOMS: Record<string, RoomDef> = {
     ]),
     entities: [
       { id: 'cellar_hint', kind: 'mirror', sprite: 'mirror', x: 6, y: 2.2, solid: true, glow: true, label: 'Relieve', dialogueId: 'lore_ruins_cellar' },
-      { id: 'ruins_sw_1', kind: 'puzzle_switch', sprite: 'rune_off', x: 3.2, y: 4.0, solid: true, glow: true, label: 'Runa I (Oeste)', puzzleId: 'ruins_cellar', switchStep: 1, litFlag: 'sw_ruins_1' },
-      { id: 'ruins_sw_2', kind: 'puzzle_switch', sprite: 'rune_off', x: 9.0, y: 4.0, solid: true, glow: true, label: 'Runa II (Este)', puzzleId: 'ruins_cellar', switchStep: 2, litFlag: 'sw_ruins_2' },
+      { id: 'ruins_sw_1', kind: 'puzzle_switch', sprite: 'rune_off', x: 3.2, y: 4.0, solid: true, glow: true, label: 'Runa Oeste', puzzleId: 'ruins_cellar', switchStep: 1, litFlag: 'sw_ruins_1' },
+      { id: 'ruins_sw_2', kind: 'puzzle_switch', sprite: 'rune_off', x: 9.0, y: 4.0, solid: true, glow: true, label: 'Runa Este', puzzleId: 'ruins_cellar', switchStep: 2, litFlag: 'sw_ruins_2' },
     ],
     doors: [
       { x: 0, y: 5, w: 1, h: 1, toRoom: 'ruins_start', toX: 13.8, toY: 5.5, toDir: 'left' },
@@ -597,9 +597,9 @@ export const ROOMS: Record<string, RoomDef> = {
     entities: [
       { id: 'weaver_loom', kind: 'mirror', sprite: 'mirror', x: 6, y: 2.2, solid: true, glow: true, label: 'Telar grabado', dialogueId: 'puzzle_weaver_hint' },
       { id: 'weaver_diary', kind: 'prop', sprite: 'lantern_prop', x: 9.2, y: 2.2, glow: true, label: 'Carta', dialogueId: 'lore_weaver_diary' },
-      { id: 'fw_sw_1', kind: 'puzzle_switch', sprite: 'rune_off', x: 6.0, y: 7.2, solid: true, glow: true, label: 'Runa I (Sur)', puzzleId: 'forest_weaver', switchStep: 1, litFlag: 'sw_fw_1' },
-      { id: 'fw_sw_2', kind: 'puzzle_switch', sprite: 'rune_off', x: 2.2, y: 4.8, solid: true, glow: true, label: 'Runa II (Oeste)', puzzleId: 'forest_weaver', switchStep: 2, litFlag: 'sw_fw_2' },
-      { id: 'fw_sw_3', kind: 'puzzle_switch', sprite: 'rune_off', x: 9.5, y: 4.8, solid: true, glow: true, label: 'Runa III (Este)', puzzleId: 'forest_weaver', switchStep: 3, litFlag: 'sw_fw_3' },
+      { id: 'fw_sw_1', kind: 'puzzle_switch', sprite: 'rune_off', x: 6.0, y: 7.2, solid: true, glow: true, label: 'Runa Sur', puzzleId: 'forest_weaver', switchStep: 1, litFlag: 'sw_fw_1' },
+      { id: 'fw_sw_2', kind: 'puzzle_switch', sprite: 'rune_off', x: 2.2, y: 4.8, solid: true, glow: true, label: 'Runa Oeste', puzzleId: 'forest_weaver', switchStep: 2, litFlag: 'sw_fw_2' },
+      { id: 'fw_sw_3', kind: 'puzzle_switch', sprite: 'rune_off', x: 9.5, y: 4.8, solid: true, glow: true, label: 'Runa Este', puzzleId: 'forest_weaver', switchStep: 3, litFlag: 'sw_fw_3' },
     ],
     doors: [
       { x: 4, y: 9, w: 4, h: 1, toRoom: 'forest_hollow', toX: 7, toY: 1.6, toDir: 'down' },
@@ -952,9 +952,9 @@ export const ROOMS: Record<string, RoomDef> = {
     ]),
     entities: [
       { id: 'salt_hint', kind: 'mirror', sprite: 'mirror', x: 7, y: 6.8, solid: true, glow: true, label: 'Inscripción', dialogueId: 'puzzle_salt_hint' },
-      { id: 'salt_sw_1', kind: 'puzzle_switch', sprite: 'rune_off', x: 7.0, y: 2.3, solid: true, glow: true, label: 'Campana I (Norte)', puzzleId: 'salt_bells', switchStep: 1, litFlag: 'sw_salt_1' },
-      { id: 'salt_sw_2', kind: 'puzzle_switch', sprite: 'rune_off', x: 3.0, y: 4.5, solid: true, glow: true, label: 'Campana II (Oeste)', puzzleId: 'salt_bells', switchStep: 2, litFlag: 'sw_salt_2' },
-      { id: 'salt_sw_3', kind: 'puzzle_switch', sprite: 'rune_off', x: 10.6, y: 4.5, solid: true, glow: true, label: 'Campana III (Este)', puzzleId: 'salt_bells', switchStep: 3, litFlag: 'sw_salt_3' },
+      { id: 'salt_sw_1', kind: 'puzzle_switch', sprite: 'rune_off', x: 7.0, y: 2.3, solid: true, glow: true, label: 'Campana Norte', puzzleId: 'salt_bells', switchStep: 1, litFlag: 'sw_salt_1' },
+      { id: 'salt_sw_2', kind: 'puzzle_switch', sprite: 'rune_off', x: 3.0, y: 4.5, solid: true, glow: true, label: 'Campana Oeste', puzzleId: 'salt_bells', switchStep: 2, litFlag: 'sw_salt_2' },
+      { id: 'salt_sw_3', kind: 'puzzle_switch', sprite: 'rune_off', x: 10.6, y: 4.5, solid: true, glow: true, label: 'Campana Este', puzzleId: 'salt_bells', switchStep: 3, litFlag: 'sw_salt_3' },
     ],
     doors: [
       { x: 0, y: 5, w: 1, h: 1, toRoom: 'salt_forge', toX: 11.4, toY: 5.5, toDir: 'left' },
@@ -1234,9 +1234,9 @@ export const ROOMS: Record<string, RoomDef> = {
     entities: [
       { id: 'belfry_bell', kind: 'mirror', sprite: 'mirror', x: 6, y: 2.3, solid: true, glow: true, label: 'Nota del alba', dialogueId: 'puzzle_belfry_hint' },
       { id: 'save_belfry', kind: 'save', sprite: 'bench', x: 2.8, y: 6.5, label: 'Banco del campanario', dialogueId: 'save_altar', glow: true },
-      { id: 'bf_sw_1', kind: 'puzzle_switch', sprite: 'rune_off', x: 6.0, y: 7.2, solid: true, glow: true, label: 'Campana I (Sur)', puzzleId: 'clock_belfry', switchStep: 1, litFlag: 'sw_bf_1' },
-      { id: 'bf_sw_2', kind: 'puzzle_switch', sprite: 'rune_off', x: 9.2, y: 4.8, solid: true, glow: true, label: 'Campana II (Este)', puzzleId: 'clock_belfry', switchStep: 2, litFlag: 'sw_bf_2' },
-      { id: 'bf_sw_3', kind: 'puzzle_switch', sprite: 'rune_off', x: 8.6, y: 2.3, solid: true, glow: true, label: 'Campana III (Norte)', puzzleId: 'clock_belfry', switchStep: 3, litFlag: 'sw_bf_3' },
+      { id: 'bf_sw_1', kind: 'puzzle_switch', sprite: 'rune_off', x: 6.0, y: 7.2, solid: true, glow: true, label: 'Campana Sur', puzzleId: 'clock_belfry', switchStep: 1, litFlag: 'sw_bf_1' },
+      { id: 'bf_sw_2', kind: 'puzzle_switch', sprite: 'rune_off', x: 9.2, y: 4.8, solid: true, glow: true, label: 'Campana Este', puzzleId: 'clock_belfry', switchStep: 2, litFlag: 'sw_bf_2' },
+      { id: 'bf_sw_3', kind: 'puzzle_switch', sprite: 'rune_off', x: 8.6, y: 2.3, solid: true, glow: true, label: 'Campana Norte', puzzleId: 'clock_belfry', switchStep: 3, litFlag: 'sw_bf_3' },
     ],
     doors: [
       { x: 4, y: 9, w: 4, h: 1, toRoom: 'clock_archive', toX: 7, toY: 1.6, toDir: 'down' },
